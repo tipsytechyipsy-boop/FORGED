@@ -84,3 +84,27 @@ grant execute on function public.register_for(text, text, text, text) to anon, a
 -- To see who's registered: Table Editor > registrations, or run:
 -- select row_number() over (order by id) as n, name, phone, distance, created_at
 -- from public.registrations where event = 'recovery-run-2026-12-20' order by id;
+
+-- Private export for the FORGED registrations Google Sheet. Replace EXPORT_PASSWORD
+-- with the same password the sheet's script uses (it is never stored in this repo).
+create or replace function public.registration_export(token text, event_id text default 'recovery-run-2026-12-20')
+returns table (n bigint, submitted_at timestamptz, name text, phone text, distance text)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if token is distinct from 'EXPORT_PASSWORD' then
+    raise exception 'not allowed';
+  end if;
+  return query
+    select row_number() over (order by r.id), r.created_at, r.name, r.phone, r.distance
+    from public.registrations r
+    where r.event = event_id
+    order by r.id;
+end;
+$$;
+
+revoke all on function public.registration_export(text, text) from public;
+grant execute on function public.registration_export(text, text) to anon;
