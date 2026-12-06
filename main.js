@@ -3562,7 +3562,7 @@ function startXmasExtras() {
       let saved = null;
       try { saved = JSON.parse(localStorage.getItem(remembered)); } catch (e) { /* fine */ }
       if (saved && saved.name) {
-        document.getElementById('reg-done-line').textContent = `${saved.name.split(' ')[0]}, your ${saved.distance || ''} spot is saved. See you at YOS Stays & Atelier, Saligao, on Sun 20 Dec at 6:30 AM.`.replace('your  spot', 'your spot');
+        document.getElementById('reg-done-line').textContent = `${saved.name.split(' ')[0]}, your spot is saved. See you at YOS Stays & Atelier, Saligao, on Sun 20 Dec at 6:30 AM.`;
       }
       done.classList.toggle('is-new', Boolean(fresh));
     }
@@ -3601,7 +3601,6 @@ function startXmasExtras() {
     if (data.get('website')) return; // a bot filled the hidden field
     const name = String(data.get('name') || '').trim();
     const phone = String(data.get('phone') || '').replace(/[^0-9+]/g, '');
-    const distance = String(data.get('distance') || '3K');
     if (!name) { errorEl.textContent = 'Add your name.'; form.elements.name.focus(); return; }
     if (!/^\+?[0-9]{10,13}$/.test(phone)) { errorEl.textContent = 'Add a 10-digit phone number.'; form.elements.phone.focus(); return; }
     const button = form.querySelector('.reg__submit');
@@ -3613,7 +3612,7 @@ function startXmasExtras() {
         await new Promise((resolve) => setTimeout(resolve, 700));
         result = preview === 'full' ? 'full' : 'ok';
       } else {
-        result = await call('register_for', { event_id: event, full_name: name, phone_number: phone, run_distance: distance });
+        result = await call('register_for', { event_id: event, full_name: name, phone_number: phone });
       }
     } catch (error) {
       result = 'error';
@@ -3621,7 +3620,7 @@ function startXmasExtras() {
     button.disabled = false;
     button.textContent = 'Register me';
     if (result === 'ok') {
-      try { localStorage.setItem(remembered, JSON.stringify({ name, distance })); } catch (e) { /* fine */ }
+      try { localStorage.setItem(remembered, JSON.stringify({ name })); } catch (e) { /* fine */ }
       show('done', true);
       done.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
     } else if (result === 'full') {
