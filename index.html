@@ -377,6 +377,33 @@
                   <p class="recovery__reg-date">Thu 10 Dec &middot; 12 PM</p>
                   <p class="recovery__reg-count" data-reg-count></p>
                 </div>
+                <!-- Registration: appears at 12 PM on 10 Dec (India time). 55 spots, never shown. -->
+                <form class="reg" id="reg-form" data-event="recovery-run-2026-12-20" hidden novalidate>
+                  <p class="reg__title">Register for The Recovery Run</p>
+                  <p class="reg__note">Free. Limited spots, first come first served.</p>
+                  <label class="reg__field"><span>Name</span><input name="name" type="text" autocomplete="name" maxlength="80" required placeholder="Your full name"></label>
+                  <label class="reg__field"><span>WhatsApp number</span><input name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="16" required placeholder="+91 98765 43210"></label>
+                  <fieldset class="reg__distance">
+                    <legend>Distance</legend>
+                    <label><input type="radio" name="distance" value="3K" checked><span>3K</span></label>
+                    <label><input type="radio" name="distance" value="6K"><span>6K</span></label>
+                  </fieldset>
+                  <label class="reg__trap" aria-hidden="true">Leave this empty<input name="website" type="text" tabindex="-1" autocomplete="off"></label>
+                  <button class="reg__submit" type="submit">Register me</button>
+                  <p class="reg__error" id="reg-error" role="alert"></p>
+                  <details class="reg__privacy">
+                    <summary>Your details stay with FORGED. Never shared, never sold.</summary>
+                    <p>We only use your name and number for this run: your spot, and a message if anything changes. Only the FORGED team can see them. Want them deleted? Email <a href="mailto:hello@theforged.in?subject=Delete%20my%20registration">hello@theforged.in</a>.</p>
+                  </details>
+                </form>
+                <div class="reg-done" id="reg-done" hidden>
+                  <p class="reg-done__stamp">You&rsquo;re in!</p>
+                  <p class="reg-done__line" id="reg-done-line">See you at YOS Stays &amp; Atelier, Saligao, on Sun 20 Dec at 6:30 AM.</p>
+                </div>
+                <div class="reg-closed" id="reg-closed" hidden>
+                  <p class="reg-closed__title">Registrations closed</p>
+                  <p class="reg-closed__line">All spots for The Recovery Run are taken. Join the WhatsApp group to hear about the next one first.</p>
+                </div>
                 <p class="recovery__cta"><a class="btn btn--hot" href="https://chat.whatsapp.com/GVBxCZZX6PT1FpaxrgBIuQ?mode=gi_t" target="_blank" rel="noopener">Get registration first on WhatsApp</a></p>
                 <p class="date__status" data-status></p>
               </div>

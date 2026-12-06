@@ -1,0 +1,86 @@
+-- FORGED run registrations, with a hard limit on spots.
+-- Run this once in Supabase: SQL Editor > New query > paste > Run.
+--
+-- The website can only ask "is it open?" and "register me". It never learns how
+-- many people have registered, and it can never read anyone's name or number:
+-- only you can, in the Supabase dashboard (Table Editor > registrations).
+
+create table if not exists public.registrations (
+  id bigint generated always as identity primary key,
+  event text not null,
+  name text not null check (char_length(trim(name)) between 1 and 80),
+  phone text not null check (phone ~ '^\+?[0-9]{10,13}$'),
+  distance text check (distance in ('3K', '6K')),
+  created_at timestamptz not null default now(),
+  unique (event, phone)
+);
+
+alter table public.registrations enable row level security;
+-- No policies on purpose: the website can only use the two functions below.
+
+-- Each event's limit and opening time.
+create or replace function public.registration_rules(event_id text, out spots integer, out opens timestamptz)
+language sql
+immutable
+as $$
+  select case event_id when 'recovery-run-2026-12-20' then 55 end,
+         case event_id when 'recovery-run-2026-12-20' then timestamptz '2026-12-10 12:00:00+05:30' end;
+$$;
+
+-- 'not_open', 'open' or 'closed'. Never the count.
+create or replace function public.registration_status(event_id text)
+returns text
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  rules record;
+begin
+  select * into rules from public.registration_rules(event_id);
+  if rules.spots is null then return 'closed'; end if;
+  if now() < rules.opens then return 'not_open'; end if;
+  if (select count(*) from public.registrations where event = event_id) >= rules.spots then return 'closed'; end if;
+  return 'open';
+end;
+$$;
+
+-- 'ok', 'full', 'duplicate', 'not_open' or 'invalid'. Registrations are taken one at a
+-- time, so the last spot can't go to two people at once.
+create or replace function public.register_for(event_id text, full_name text, phone_number text, run_distance text default null)
+returns text
+language plpgsql
+volatile
+security definer
+set search_path = public
+as $$
+declare
+  rules record;
+  clean text;
+begin
+  select * into rules from public.registration_rules(event_id);
+  if rules.spots is null then return 'full'; end if;
+  if now() < rules.opens then return 'not_open'; end if;
+  clean := regexp_replace(coalesce(phone_number, ''), '[^0-9+]', '', 'g');
+  if clean !~ '^\+?[0-9]{10,13}$' or char_length(trim(coalesce(full_name, ''))) not between 1 and 80
+     or (run_distance is not null and run_distance not in ('3K', '6K')) then
+    return 'invalid';
+  end if;
+  perform pg_advisory_xact_lock(hashtext('register:' || event_id));
+  if (select count(*) from public.registrations where event = event_id) >= rules.spots then return 'full'; end if;
+  if exists (select 1 from public.registrations where event = event_id and phone = clean) then return 'duplicate'; end if;
+  insert into public.registrations (event, name, phone, distance)
+    values (event_id, trim(full_name), clean, run_distance);
+  return 'ok';
+end;
+$$;
+
+revoke all on function public.registration_status(text) from public;
+revoke all on function public.register_for(text, text, text, text) from public;
+grant execute on function public.registration_status(text) to anon, authenticated;
+grant execute on function public.register_for(text, text, text, text) to anon, authenticated;
+
+-- To see who's registered: Table Editor > registrations, or run:
+-- select row_number() over (order by id) as n, name, phone, distance, created_at
+-- from public.registrations where event = 'recovery-run-2026-12-20' order by id;

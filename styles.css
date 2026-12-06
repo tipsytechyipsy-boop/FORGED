@@ -2641,3 +2641,45 @@ html.has-lightbox { overflow: hidden; }
 .recovery__reg.is-open { background: #1E8A4C; box-shadow: 5px 5px 0 #2E2A28; }
 .recovery__reg.is-open .recovery__reg-count { grid-column: 1 / -1; justify-self: start; background: none; color: #F7E9E1; padding: 0; white-space: normal; }
 @media (max-width: 420px) { .recovery__reg-count { grid-column: 1 / -1; justify-self: start; margin-top: 6px !important; } }
+
+
+/* ======================================================================
+   Registration for The Recovery Run: 55 spots, opens 10 Dec at 12 PM
+   ====================================================================== */
+.reg { margin: 0 0 18px; padding: clamp(16px, 3vw, 22px); background: #FFFFFF; box-shadow: inset 0 0 0 2px #2E2A28, 6px 6px 0 #2E2A28; }
+.reg[hidden], .reg-done[hidden], .reg-closed[hidden] { display: none; }
+.recovery__text > .reg p + p { margin-top: 0; }
+.reg__title { margin: 0 0 4px !important; font: 900 clamp(1.2rem, 1rem + .8vw, 1.5rem)/1.1 var(--display); text-transform: uppercase; }
+.reg__note { margin: 0 0 14px !important; font-size: .875rem; color: #6B5A53; }
+.reg__field { display: grid; gap: 6px; margin-bottom: 12px; }
+.reg__field span, .reg__distance legend { font: 700 .6875rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #6B5A53; }
+.reg__field input { min-height: 48px; padding: 0 14px; border: 2px solid #2E2A28; background: #F7E9E1; color: #2E2A28; font: 600 1rem/1 var(--body); }
+.reg__field input:focus { outline: 3px solid #F5C452; outline-offset: 1px; }
+.reg__distance { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; padding: 0; border: 0; }
+.reg__distance legend { margin-bottom: 8px; padding: 0; width: 100%; }
+.reg__distance label { flex: 1; position: relative; }
+.reg__distance input { position: absolute; opacity: 0; }
+.reg__distance span { display: grid; place-items: center; min-height: 48px; border: 2px solid #2E2A28; font: 900 1.25rem/1 var(--display); cursor: pointer; transition: background-color .15s, color .15s; }
+.reg__distance input:checked + span { background: #2E2A28; color: #F7E9E1; }
+.reg__distance input:focus-visible + span { outline: 3px solid #F5C452; outline-offset: 2px; }
+.reg__trap { position: absolute; left: -9999px; }
+.reg__submit { width: 100%; min-height: 54px; border: 0; background: var(--orange-from); color: var(--ink); font: 900 1.1rem/1 var(--display); text-transform: uppercase; cursor: pointer; box-shadow: 4px 4px 0 #2E2A28; transition: transform .15s, box-shadow .15s; }
+.reg__submit:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 #2E2A28; }
+.reg__submit:disabled { opacity: .6; cursor: progress; transform: none; }
+.reg__submit:focus-visible { outline: 3px solid #F5C452; outline-offset: 3px; }
+.reg__error { min-height: 0; margin: 10px 0 0 !important; color: #B4161B; font-weight: 700; font-size: .9375rem; }
+.reg__error:empty { display: none; }
+.reg__privacy { margin-top: 12px; font-size: .8125rem; color: #6B5A53; }
+.reg__privacy summary { cursor: pointer; font-weight: 700; }
+.reg__privacy p { margin: 8px 0 0 !important; }
+.reg-done, .reg-closed { margin: 0 0 18px; padding: 20px; text-align: center; }
+.reg-done { background: #1E8A4C; color: #FFFFFF; box-shadow: 6px 6px 0 #2E2A28; }
+.reg-done__stamp { display: inline-block; margin: 0 0 8px !important; padding: 6px 14px; border: 3px solid #FFFFFF; font: 900 1.6rem/1 var(--display); text-transform: uppercase; transform: rotate(-4deg); }
+.reg-done.is-new .reg-done__stamp { animation: reg-stamp .5s cubic-bezier(.3,1.6,.5,1); }
+@keyframes reg-stamp { from { transform: rotate(-4deg) scale(2.4); opacity: 0; } }
+.reg-done__line { margin: 0 !important; font-weight: 600; }
+.reg-closed { background: #2E2A28; color: #F7E9E1; box-shadow: 6px 6px 0 #B08A7C; }
+.reg-closed__title { margin: 0 0 6px !important; font: 900 1.6rem/1 var(--display); text-transform: uppercase; }
+.reg-closed__line { margin: 0 !important; }
+/* Once the form is up, the countdown box has done its job */
+.recovery__reg.is-gone { display: none; }

@@ -3525,26 +3525,115 @@ function startXmasExtras() {
 })();
 
 
-/* ---------- The Recovery Run: countdown to registrations opening (10 Dec, 12 PM, India time) ---------- */
-(function startRegCountdown() {
+/* ---------- The Recovery Run: registration (55 spots, opens 10 Dec at 12 PM, India time) ---------- */
+// The page never learns how many have registered: Supabase only answers
+// "open" or "closed", and "ok", "full" or "duplicate". See supabase/registrations.sql.
+// Previews: ?reg=open (try the form, nothing is sent), ?reg=full (registrations closed).
+(function startRegistration() {
   const out = document.querySelector('[data-reg-count]');
-  if (!out) return;
-  const opens = Date.parse('2026-12-10T12:00:00+05:30');
+  const form = document.getElementById('reg-form');
+  if (!out || !form) return;
   const box = out.closest('.recovery__reg');
-  function tick() {
-    const left = opens - Date.now();
-    if (left <= 0) {
-      box.classList.add('is-open');
-      box.querySelector('.recovery__reg-label').textContent = 'Registrations are open!';
-      out.textContent = 'Grab your spot in the WhatsApp group before they fill up.';
-      return;
+  const done = document.getElementById('reg-done');
+  const closed = document.getElementById('reg-closed');
+  const errorEl = document.getElementById('reg-error');
+  const event = form.dataset.event;
+  const preview = (location.search.match(/[?&]reg=(open|full)(?:&|$)/) || [])[1];
+  const opens = preview ? Date.now() - 1000 : Date.parse('2026-12-10T12:00:00+05:30');
+  const remembered = `forged-reg-${event}`;
+  const call = async (name, body) => {
+    const response = await fetch(`${SUPABASE.url}/rest/v1/rpc/${name}`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE.key, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) throw new Error(`${response.status}`);
+    return response.json();
+  };
+
+  function show(state, fresh) {
+    box.classList.add('is-gone');
+    const cta = document.querySelector('.recovery__cta a');
+    if (cta) cta.textContent = 'Join the WhatsApp group';
+    form.hidden = state !== 'open';
+    closed.hidden = state !== 'closed';
+    done.hidden = state !== 'done';
+    if (state === 'done') {
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem(remembered)); } catch (e) { /* fine */ }
+      if (saved && saved.name) {
+        document.getElementById('reg-done-line').textContent = `${saved.name.split(' ')[0]}, your ${saved.distance || ''} spot is saved. See you at YOS Stays & Atelier, Saligao, on Sun 20 Dec at 6:30 AM.`.replace('your  spot', 'your spot');
+      }
+      done.classList.toggle('is-new', Boolean(fresh));
     }
+  }
+
+  async function openUp() {
+    // Already registered on this phone? Show that instead of the form.
+    let mine = null;
+    try { mine = localStorage.getItem(remembered); } catch (e) { /* fine */ }
+    if (mine && preview !== 'open') { show('done'); return; }
+    if (preview) { show(preview === 'full' ? 'closed' : 'open'); return; }
+    try {
+      const state = await call('registration_status', { event_id: event });
+      show(state === 'closed' ? 'closed' : 'open');
+    } catch (error) {
+      show('open'); // if the check fails, let them try; the server still enforces the limit
+    }
+  }
+
+  // Before it opens: the countdown. At 12 PM the form appears on its own.
+  (function tick() {
+    const left = opens - Date.now();
+    if (left <= 0) { openUp(); return; }
     const mins = Math.floor(left / 60000);
     const d = Math.floor(mins / 1440);
     const h = Math.floor(mins / 60) % 24;
     const m = mins % 60;
     out.textContent = d > 0 ? `In ${d} day${d === 1 ? '' : 's'}, ${h} hr${h === 1 ? '' : 's'}` : `In ${h} hr${h === 1 ? '' : 's'}, ${m} min`;
-    setTimeout(tick, 30000);
-  }
-  tick();
+    setTimeout(tick, Math.min(30000, Math.max(1000, left)));
+  })();
+
+  form.addEventListener('submit', async (submitEvent) => {
+    submitEvent.preventDefault();
+    errorEl.textContent = '';
+    const data = new FormData(form);
+    if (data.get('website')) return; // a bot filled the hidden field
+    const name = String(data.get('name') || '').trim();
+    const phone = String(data.get('phone') || '').replace(/[^0-9+]/g, '');
+    const distance = String(data.get('distance') || '3K');
+    if (!name) { errorEl.textContent = 'Add your name.'; form.elements.name.focus(); return; }
+    if (!/^\+?[0-9]{10,13}$/.test(phone)) { errorEl.textContent = 'Add a 10-digit phone number.'; form.elements.phone.focus(); return; }
+    const button = form.querySelector('.reg__submit');
+    button.disabled = true;
+    button.textContent = 'Saving your spot…';
+    let result;
+    try {
+      if (preview) {
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        result = preview === 'full' ? 'full' : 'ok';
+      } else {
+        result = await call('register_for', { event_id: event, full_name: name, phone_number: phone, run_distance: distance });
+      }
+    } catch (error) {
+      result = 'error';
+    }
+    button.disabled = false;
+    button.textContent = 'Register me';
+    if (result === 'ok') {
+      try { localStorage.setItem(remembered, JSON.stringify({ name, distance })); } catch (e) { /* fine */ }
+      show('done', true);
+      done.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
+    } else if (result === 'full') {
+      show('closed');
+    } else if (result === 'duplicate') {
+      errorEl.textContent = 'This number is already registered. See you on the 20th!';
+    } else if (result === 'not_open') {
+      errorEl.textContent = 'Registrations open at 12 PM on Thu 10 Dec.';
+    } else if (result === 'invalid') {
+      errorEl.textContent = 'Check your name and number, then try again.';
+    } else {
+      errorEl.textContent = "Couldn't save that. Check your connection and try again.";
+    }
+  });
 })();
