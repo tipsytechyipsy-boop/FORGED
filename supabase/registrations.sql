@@ -11,12 +11,16 @@ create table if not exists public.registrations (
   name text not null check (char_length(trim(name)) between 1 and 80),
   phone text not null check (phone ~ '^\+?[0-9]{10,13}$'),
   distance text check (distance in ('3K', '6K')),
+  instagram text check (instagram ~ '^[a-z0-9._]{1,30}$'),
   created_at timestamptz not null default now(),
   unique (event, phone)
 );
 
 alter table public.registrations enable row level security;
 -- No policies on purpose: the website can only use the two functions below.
+
+-- Added 7 Dec: the Instagram ID (for tables made before then).
+alter table public.registrations add column if not exists instagram text check (instagram ~ '^[a-z0-9._]{1,30}$');
 
 -- Each event's limit and opening time.
 create or replace function public.registration_rules(event_id text, out spots integer, out opens timestamptz)
@@ -48,7 +52,8 @@ $$;
 
 -- 'ok', 'full', 'duplicate', 'not_open' or 'invalid'. Registrations are taken one at a
 -- time, so the last spot can't go to two people at once.
-create or replace function public.register_for(event_id text, full_name text, phone_number text, run_distance text default null)
+drop function if exists public.register_for(text, text, text, text);
+create or replace function public.register_for(event_id text, full_name text, phone_number text, run_distance text, insta text)
 returns text
 language plpgsql
 volatile
@@ -58,37 +63,40 @@ as $$
 declare
   rules record;
   clean text;
+  handle text;
 begin
   select * into rules from public.registration_rules(event_id);
   if rules.spots is null then return 'full'; end if;
   if now() < rules.opens then return 'not_open'; end if;
   clean := regexp_replace(coalesce(phone_number, ''), '[^0-9+]', '', 'g');
+  handle := lower(regexp_replace(trim(coalesce(insta, '')), '^@', ''));
   if clean !~ '^\+?[0-9]{10,13}$' or char_length(trim(coalesce(full_name, ''))) not between 1 and 80
-     or (run_distance is not null and run_distance not in ('3K', '6K')) then
+     or coalesce(run_distance, '') not in ('3K', '6K') or handle !~ '^[a-z0-9._]{1,30}$' then
     return 'invalid';
   end if;
   perform pg_advisory_xact_lock(hashtext('register:' || event_id));
   if (select count(*) from public.registrations where event = event_id) >= rules.spots then return 'full'; end if;
   if exists (select 1 from public.registrations where event = event_id and phone = clean) then return 'duplicate'; end if;
-  insert into public.registrations (event, name, phone, distance)
-    values (event_id, trim(full_name), clean, run_distance);
+  insert into public.registrations (event, name, phone, distance, instagram)
+    values (event_id, trim(full_name), clean, run_distance, handle);
   return 'ok';
 end;
 $$;
 
 revoke all on function public.registration_status(text) from public;
-revoke all on function public.register_for(text, text, text, text) from public;
+revoke all on function public.register_for(text, text, text, text, text) from public;
 grant execute on function public.registration_status(text) to anon, authenticated;
-grant execute on function public.register_for(text, text, text, text) to anon, authenticated;
+grant execute on function public.register_for(text, text, text, text, text) to anon, authenticated;
 
 -- To see who's registered: Table Editor > registrations, or run:
--- select row_number() over (order by id) as n, name, phone, distance, created_at
+-- select row_number() over (order by id) as n, name, phone, instagram, distance, created_at
 -- from public.registrations where event = 'recovery-run-2026-12-20' order by id;
 
 -- Private export for the FORGED registrations Google Sheet. Replace EXPORT_PASSWORD
 -- with the same password the sheet's script uses (it is never stored in this repo).
+drop function if exists public.registration_export(text, text);
 create or replace function public.registration_export(token text, event_id text default 'recovery-run-2026-12-20')
-returns table (n bigint, submitted_at timestamptz, name text, phone text, distance text)
+returns table (n bigint, submitted_at timestamptz, name text, phone text, instagram text, distance text)
 language plpgsql
 stable
 security definer
@@ -99,7 +107,7 @@ begin
     raise exception 'not allowed';
   end if;
   return query
-    select row_number() over (order by r.id), r.created_at, r.name, r.phone, r.distance
+    select row_number() over (order by r.id), r.created_at, r.name, r.phone, r.instagram, r.distance
     from public.registrations r
     where r.event = event_id
     order by r.id;

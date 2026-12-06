@@ -383,12 +383,18 @@
                   <p class="reg__note">Free. Limited spots, first come first served.</p>
                   <label class="reg__field"><span>Name</span><input name="name" type="text" autocomplete="name" maxlength="80" required placeholder="Your full name"></label>
                   <label class="reg__field"><span>WhatsApp number</span><input name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="16" required placeholder="+91 98765 43210"></label>
+                  <label class="reg__field"><span>Instagram ID</span><input name="instagram" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" required placeholder="@yourhandle"></label>
+                  <fieldset class="reg__distance">
+                    <legend>Choose your distance</legend>
+                    <label><input type="radio" name="distance" value="3K" required><span>3K</span></label>
+                    <label><input type="radio" name="distance" value="6K"><span>6K</span></label>
+                  </fieldset>
                   <label class="reg__trap" aria-hidden="true">Leave this empty<input name="website" type="text" tabindex="-1" autocomplete="off"></label>
                   <button class="reg__submit" type="submit">Register me</button>
                   <p class="reg__error" id="reg-error" role="alert"></p>
                   <details class="reg__privacy">
                     <summary>Your details stay with FORGED. Never shared, never sold.</summary>
-                    <p>We only use your name and number for this run: your spot, and a message if anything changes. Only the FORGED team can see them. Want them deleted? Email <a href="mailto:hello@theforged.in?subject=Delete%20my%20registration">hello@theforged.in</a>.</p>
+                    <p>We only use your name, number and Instagram ID for this run: your spot, and a message if anything changes. Only the FORGED team can see them. Want them deleted? Email <a href="mailto:hello@theforged.in?subject=Delete%20my%20registration">hello@theforged.in</a>.</p>
                   </details>
                 </form>
                 <div class="reg-done" id="reg-done" hidden>

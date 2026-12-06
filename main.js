@@ -3562,7 +3562,8 @@ function startXmasExtras() {
       let saved = null;
       try { saved = JSON.parse(localStorage.getItem(remembered)); } catch (e) { /* fine */ }
       if (saved && saved.name) {
-        document.getElementById('reg-done-line').textContent = `${saved.name.split(' ')[0]}, your spot is saved. See you at YOS Stays & Atelier, Saligao, on Sun 20 Dec at 6:30 AM.`;
+        const run = saved.distance ? ` ${saved.distance}` : '';
+        document.getElementById('reg-done-line').textContent = `${saved.name.split(' ')[0]}, your${run} spot is saved. See you at YOS Stays & Atelier, Saligao, on Sun 20 Dec at 6:30 AM.`;
       }
       done.classList.toggle('is-new', Boolean(fresh));
     }
@@ -3601,8 +3602,14 @@ function startXmasExtras() {
     if (data.get('website')) return; // a bot filled the hidden field
     const name = String(data.get('name') || '').trim();
     const phone = String(data.get('phone') || '').replace(/[^0-9+]/g, '');
+    // Instagram ID: accept "@handle", "handle" or a profile link; keep just the handle.
+    const instagram = String(data.get('instagram') || '').trim()
+      .replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?#].*$/, '').replace(/^@/, '').toLowerCase();
+    const distance = String(data.get('distance') || '');
     if (!name) { errorEl.textContent = 'Add your name.'; form.elements.name.focus(); return; }
     if (!/^\+?[0-9]{10,13}$/.test(phone)) { errorEl.textContent = 'Add a 10-digit phone number.'; form.elements.phone.focus(); return; }
+    if (!/^[a-z0-9._]{1,30}$/.test(instagram)) { errorEl.textContent = 'Add your Instagram ID, like @yourhandle.'; form.elements.instagram.focus(); return; }
+    if (distance !== '3K' && distance !== '6K') { errorEl.textContent = 'Choose 3K or 6K.'; form.querySelector('input[name="distance"]').focus(); return; }
     const button = form.querySelector('.reg__submit');
     button.disabled = true;
     button.textContent = 'Saving your spot…';
@@ -3612,7 +3619,7 @@ function startXmasExtras() {
         await new Promise((resolve) => setTimeout(resolve, 700));
         result = preview === 'full' ? 'full' : 'ok';
       } else {
-        result = await call('register_for', { event_id: event, full_name: name, phone_number: phone });
+        result = await call('register_for', { event_id: event, full_name: name, phone_number: phone, run_distance: distance, insta: instagram });
       }
     } catch (error) {
       result = 'error';
@@ -3620,7 +3627,7 @@ function startXmasExtras() {
     button.disabled = false;
     button.textContent = 'Register me';
     if (result === 'ok') {
-      try { localStorage.setItem(remembered, JSON.stringify({ name })); } catch (e) { /* fine */ }
+      try { localStorage.setItem(remembered, JSON.stringify({ name, distance })); } catch (e) { /* fine */ }
       show('done', true);
       done.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
     } else if (result === 'full') {
@@ -3630,7 +3637,7 @@ function startXmasExtras() {
     } else if (result === 'not_open') {
       errorEl.textContent = 'Registrations open at 12 PM on Thu 10 Dec.';
     } else if (result === 'invalid') {
-      errorEl.textContent = 'Check your name and number, then try again.';
+      errorEl.textContent = 'Check your name, number, Instagram ID and distance, then try again.';
     } else {
       errorEl.textContent = "Couldn't save that. Check your connection and try again.";
     }
