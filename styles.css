@@ -2683,3 +2683,14 @@ html.has-lightbox { overflow: hidden; }
 .reg-closed__line { margin: 0 !important; }
 /* Once the form is up, the countdown box has done its job */
 .recovery__reg.is-gone { display: none; }
+
+/* The wordmark in 3D (forge3d.js). The flat wordmark stays underneath: it still
+   takes the touches, and it takes over again for the dive into the metal. */
+.forge3d { position: absolute; z-index: 1; pointer-events: none; opacity: calc(1 - var(--dive, 0)); }
+.has-3d .ingot .wordmark { opacity: var(--dive, 0); }
+.has-3d .hero.is-flying .forge3d { visibility: hidden; }
+.has-3d.is-xmas .ingot { filter: none; }
+.has-3d .is-xmas .ingot .wordmark::before, .has-3d.is-xmas .ingot .wordmark::after { animation: none; }
+.has-3d .hero { isolation: isolate; }
+.forge3d-bg { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+.hero.is-flying .forge3d-bg { visibility: hidden; }

@@ -775,6 +775,26 @@ function startMolten() {
 }
 const molten = reducedMotion ? null : startMolten();
 
+/* ---------- The wordmark in 3D: a real bar of hot steel (forge3d.js) ---------- */
+// ?flat shows the old flat wordmark. Phones that ask to save data keep it flat too.
+if (!/[?&]flat(?:&|$|=)/.test(location.search) && !(navigator.connection && navigator.connection.saveData)) {
+  import('./forge3d.js')
+    .then(async ({ startForge3D, startBackdrop }) => {
+      const hero = document.getElementById('hero');
+      const canvas = await startForge3D({
+        ingot: document.getElementById('ingot'),
+        mark: document.querySelector('.ingot .wordmark'),
+        hero,
+        reducedMotion,
+        festive: xmas,
+      });
+      if (!canvas) return;
+      document.documentElement.classList.add('has-3d');
+      startBackdrop({ hero, reducedMotion, festive: xmas });
+    })
+    .catch(() => { /* The flat wordmark stays. */ });
+}
+
 /* ---------- The route: a road with a molten trail up to the next run ---------- */
 function setupRoute() {
   const route = document.getElementById('route');
@@ -1334,6 +1354,8 @@ function startScrollEffects() {
     const x = (innerWidth / 2 - (box.left + box.width * SOLID.x)) * aim;
     const y = (innerHeight / 2 - (box.top + box.height * SOLID.y)) * aim;
     mark.style.transform = t > 0 ? `translate(${x}px, ${y}px) scale(${scale})` : '';
+    // The 3D bar hands over to the flat wordmark just before the dive starts.
+    ingot.style.setProperty('--dive', smooth(clamp(progress / 0.03)).toFixed(3));
     // The metal glows orange, then cherry, then settles into the next section's red.
     const stop = HEAT.findIndex((s) => t <= s.at);
     const to = HEAT[stop < 0 ? HEAT.length - 1 : Math.max(stop, 1)];
