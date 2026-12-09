@@ -3655,7 +3655,9 @@ function startXmasExtras() {
     } else if (result === 'full') {
       show('closed');
     } else if (result === 'duplicate') {
-      errorEl.textContent = 'This number is already registered. See you on the 20th!';
+      errorEl.textContent = 'This number is already registered. One spot per person: see you on the 20th!';
+    } else if (result === 'duplicate_instagram') {
+      errorEl.textContent = 'This Instagram ID is already registered. One spot per person: each runner registers with their own details.';
     } else if (result === 'not_open') {
       errorEl.textContent = 'Registrations open at 12 PM on Thu 10 Dec.';
     } else if (result === 'invalid') {

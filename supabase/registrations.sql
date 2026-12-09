@@ -50,8 +50,30 @@ begin
 end;
 $$;
 
--- 'ok', 'full', 'duplicate', 'not_open' or 'invalid'. Registrations are taken one at a
--- time, so the last spot can't go to two people at once.
+-- One person, one registration: the same number (written as 98765 43210, +91 98765 43210
+-- or 919876543210) or the same Instagram ID can only register once per run.
+-- Indian numbers are kept in one form, +91 and 10 digits, so they always match.
+create or replace function public.clean_phone(phone_number text)
+returns text
+language sql
+immutable
+as $$
+  select case
+    when d ~ '^[0-9]{10}$' then '+91' || d
+    when d ~ '^0[0-9]{10}$' then '+91' || substr(d, 2)
+    when d ~ '^91[0-9]{10}$' then '+' || d
+    else '+' || d
+  end
+  from (select regexp_replace(coalesce(phone_number, ''), '[^0-9]', '', 'g') as d) x;
+$$;
+
+-- Tidy anyone already registered into the same form, then make the database itself
+-- refuse a second sign-up with the same number or Instagram ID.
+update public.registrations set phone = public.clean_phone(phone) where phone is distinct from public.clean_phone(phone);
+create unique index if not exists registrations_one_instagram on public.registrations (event, instagram) where instagram is not null;
+
+-- 'ok', 'full', 'duplicate', 'duplicate_instagram', 'not_open' or 'invalid'. Registrations
+-- are taken one at a time, so the last spot can't go to two people at once.
 drop function if exists public.register_for(text, text, text, text);
 create or replace function public.register_for(event_id text, full_name text, phone_number text, run_distance text, insta text)
 returns text
@@ -68,15 +90,16 @@ begin
   select * into rules from public.registration_rules(event_id);
   if rules.spots is null then return 'full'; end if;
   if now() < rules.opens then return 'not_open'; end if;
-  clean := regexp_replace(coalesce(phone_number, ''), '[^0-9+]', '', 'g');
+  clean := public.clean_phone(phone_number);
   handle := lower(regexp_replace(trim(coalesce(insta, '')), '^@', ''));
-  if clean !~ '^\+?[0-9]{10,13}$' or char_length(trim(coalesce(full_name, ''))) not between 1 and 80
+  if clean !~ '^\+[0-9]{10,13}$' or char_length(trim(coalesce(full_name, ''))) not between 1 and 80
      or coalesce(run_distance, '') not in ('3K', '6K') or handle !~ '^[a-z0-9._]{1,30}$' then
     return 'invalid';
   end if;
   perform pg_advisory_xact_lock(hashtext('register:' || event_id));
-  if (select count(*) from public.registrations where event = event_id) >= rules.spots then return 'full'; end if;
   if exists (select 1 from public.registrations where event = event_id and phone = clean) then return 'duplicate'; end if;
+  if exists (select 1 from public.registrations where event = event_id and instagram = handle) then return 'duplicate_instagram'; end if;
+  if (select count(*) from public.registrations where event = event_id) >= rules.spots then return 'full'; end if;
   insert into public.registrations (event, name, phone, distance, instagram)
     values (event_id, trim(full_name), clean, run_distance, handle);
   return 'ok';
