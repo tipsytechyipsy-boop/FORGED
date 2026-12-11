@@ -3155,7 +3155,7 @@ function startXmasExtras() {
     card.innerHTML = `<img class="welcome__logo" src="assets/xmas-logo-178.webp" alt="" width="178" height="224">
       <div class="welcome__body">
         <p class="welcome__title">Merry Christmas from FORGED <span aria-hidden="true">🎄</span></p>
-        <p class="welcome__text">${document.documentElement.classList.contains('is-revealed') ? 'The Recovery Run with YOS: Sun 20 Dec, 6:30 AM, Saligao. Then save 27 Dec for Panjim.' : 'Our 20 Dec Saligao run drops today at 2 PM. Then 27 Dec in Panjim.'}</p>
+        <p class="welcome__text">${document.documentElement.classList.contains('is-revealed') ? 'The Recovery Run with YOS: Sun 20 Dec, Saligao. Then Sleigh the Run: 3K run & rave, Sun 27 Dec, 6:30 AM, Panjim.' : 'Our 20 Dec Saligao run drops today at 2 PM. Then 27 Dec in Panjim.'}</p>
         <a class="welcome__btn" href="${WA}" target="_blank" rel="noopener">Hear it first</a>
       </div>
       <button class="welcome__close" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>

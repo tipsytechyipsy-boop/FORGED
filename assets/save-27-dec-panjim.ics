@@ -6,11 +6,11 @@ METHOD:PUBLISH
 BEGIN:VEVENT
 UID:forged-2026-12-27-panjim@theforged.in
 DTSTAMP:20261125T000000Z
-DTSTART;VALUE=DATE:20261227
-DTEND;VALUE=DATE:20261228
-SUMMARY:FORGED run · Panjim
+DTSTART:20261227T010000Z
+DTEND:20261227T040000Z
+SUMMARY:Sleigh the Run · FORGED · Panjim
 LOCATION:Panjim\, Goa
-DESCRIPTION:Save the date: a FORGED run in Panjim. Time and meeting point land in the WhatsApp group first: https://chat.whatsapp.com/GVBxCZZX6PT1FpaxrgBIuQ
+DESCRIPTION:Sleigh the Run: a 3K run & rave in Panjim at 6:30 AM. Bring your best Christmas fit. The meeting point lands in the WhatsApp group first: https://chat.whatsapp.com/GVBxCZZX6PT1FpaxrgBIuQ
 URL:https://theforged.in/
 END:VEVENT
 END:VCALENDAR
