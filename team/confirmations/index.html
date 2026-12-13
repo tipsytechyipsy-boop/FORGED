@@ -281,8 +281,9 @@ function renderList() {
     b.type = 'button';
     if (sent.has(r.insta)) li.className = 'is-sent';
     b.setAttribute('aria-current', i === current);
-    b.innerHTML = `<span class="tick">${sent.has(r.insta) ? '✓' : ''}</span><span class="who"></span><small></small><b>${r.distance}</b>`;
+    b.innerHTML = `<span class="tick">${sent.has(r.insta) ? '✓' : ''}</span><span class="who"></span><small></small><b></b>`;
     b.querySelector('.who').textContent = r.name;
+    b.querySelector('b').textContent = r.distance;
     b.querySelector('small').textContent = '@' + r.insta;
     b.addEventListener('click', () => pick(i));
     li.append(b);
