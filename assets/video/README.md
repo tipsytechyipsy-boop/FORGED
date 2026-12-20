@@ -1,6 +1,6 @@
 # Video
 
-Add the reels here with these exact names. The site then plays each one automatically on scroll, muted, with a sound button. Until a file exists, the site shows that reel's Instagram embed instead.
+Add the reels here with these exact names, then in index.html change that reel's `data-file=` to `data-src=`. The site then plays it automatically on scroll, muted, with a sound button. Until then, the site shows that reel's Instagram embed instead.
 
 | File | Where it appears |
 | --- | --- |

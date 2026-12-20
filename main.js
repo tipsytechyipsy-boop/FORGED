@@ -2116,11 +2116,13 @@ function startReel(reel) {
   }
   // Nothing loads until the reel is close to the screen: not the video, and
   // not Instagram's embed, which is over a megabyte on its own.
+  // A reel marked data-file (not data-src) has no video uploaded yet, so it skips the download.
   const source = reel.querySelector('source');
   source.addEventListener('error', showEmbed);
   const nearby = new IntersectionObserver((entries) => {
     if (!entries.some((entry) => entry.isIntersecting)) return;
     nearby.disconnect();
+    if (!source.dataset.src) { showEmbed(); return; }
     source.src = source.dataset.src;
     video.load();
   }, { rootMargin: '600px 0px' });
@@ -3155,8 +3157,11 @@ function startXmasExtras() {
     card.innerHTML = `<img class="welcome__logo" src="assets/xmas-logo-178.webp" alt="" width="178" height="224">
       <div class="welcome__body">
         <p class="welcome__title">Merry Christmas from FORGED <span aria-hidden="true">🎄</span></p>
-        <p class="welcome__text">Next up, Sleigh the Run: a 3K run &amp; rave in Panjim, Sun 27 Dec, 6:30 AM.</p>
-        <a class="welcome__btn" href="${WA}" target="_blank" rel="noopener">Hear it first</a>
+        ${Date.now() < Date.parse('2026-12-27T10:00:00+05:30')
+          ? `<p class="welcome__text">Sleigh the Run: a 3K run &amp; rave for charity in Panjim, Sun 27 Dec, 6:30 AM.</p>
+        <a class="welcome__btn" href="https://run.cjaxlabs.com/" target="_blank" rel="noopener">Register now</a>`
+          : `<p class="welcome__text">Thanks for running with us this year. New dates land in the WhatsApp group first.</p>
+        <a class="welcome__btn" href="${WA}" target="_blank" rel="noopener">Hear it first</a>`}
       </div>
       <button class="welcome__close" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <i class="welcome__timer" aria-hidden="true"></i>`;
@@ -3666,4 +3671,66 @@ function startXmasExtras() {
       errorEl.textContent = "Couldn't save that. Check your connection and try again.";
     }
   });
+})();
+
+/* ---------- Sleigh the Run: days and hours to the start ---------- */
+(function startSleighClock() {
+  const el = document.querySelector('[data-strun-clock]');
+  if (!el) return;
+  const card = document.getElementById('sleigh-run');
+  const start = Date.parse('2026-12-27T06:30:00+05:30');
+  const over = Date.parse('2026-12-27T10:00:00+05:30');
+  function tick() {
+    const now = Date.now();
+    if (now >= over) {
+      card.classList.add('is-over');
+      const status = card.querySelector('[data-status]');
+      if (status && !status.textContent) status.textContent = 'This one is done. New dates land in the WhatsApp group first.';
+      const hero = document.getElementById('next-run');
+      if (hero && hero.querySelector('a[href*="cjaxlabs"]')) hero.textContent = 'Sleigh the Run is done. New dates land in the WhatsApp group first.';
+      return;
+    }
+    const left = start - now;
+    if (left <= 0) { el.hidden = true; setTimeout(tick, 60000); return; }
+    const mins = Math.floor(left / 60000);
+    const d = Math.floor(mins / 1440), h = Math.floor(mins / 60) % 24, m = mins % 60;
+    el.innerHTML = d > 0
+      ? `Starts in <b>${d}</b> ${d === 1 ? 'day' : 'days'} <b>${h}</b> ${h === 1 ? 'hr' : 'hrs'}`
+      : `Starts in <b>${h}</b> ${h === 1 ? 'hr' : 'hrs'} <b>${m}</b> min`;
+    el.hidden = false;
+    setTimeout(tick, 30000);
+  }
+  tick();
+})();
+
+/* ---------- Sleigh the Run: the entrance, the 100% count-up and the poster tilt ---------- */
+(function startSleighMotion() {
+  const card = document.getElementById('sleigh-run');
+  if (!card || reducedMotion || !('IntersectionObserver' in window)) return;
+  card.classList.add('strun-anim');
+  const count = card.querySelector('[data-strun-count]');
+  if (count) count.textContent = '0';
+  const seen = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    seen.disconnect();
+    card.classList.add('is-in');
+    if (count) {
+      const t0 = performance.now() + 900;
+      const step = (now) => {
+        const p = Math.min(1, Math.max(0, (now - t0) / 1100));
+        count.textContent = String(Math.round(100 * (1 - Math.pow(1 - p, 3))));
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+  }, { threshold: 0.2 });
+  seen.observe(card);
+
+  // Pause the snow, sparkles and Santa while the card is off screen.
+  const route = card.querySelector('.strun__route svg');
+  new IntersectionObserver((entries) => {
+    const away = !entries[entries.length - 1].isIntersecting;
+    card.classList.toggle('is-away', away);
+    if (route && route.pauseAnimations) away ? route.pauseAnimations() : route.unpauseAnimations();
+  }).observe(card);
 })();

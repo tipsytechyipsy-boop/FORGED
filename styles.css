@@ -2695,9 +2695,182 @@ html.has-lightbox { overflow: hidden; }
 .forge3d-bg { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
 .hero.is-flying .forge3d-bg { visibility: hidden; }
 
-/* Sleigh the Run: a cream 27 that sits on the poster's red, with a deep shadow like the poster type */
-.date--sleigh .date__day { color: #FFF4C2; text-shadow: .045em .045em 0 #5E0B10; }
-.date--sleigh .date__kicker { color: #FFF4C2; }
-.date--sleigh .poster img { box-shadow: 10px 10px 0 #FFF4C2; }
-.date--sleigh .date__with { font: 400 .75rem/1.6 var(--mono); opacity: .85; }
-.date--sleigh .date__cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-top: 22px; }
+/* Sleigh the Run: cream on the poster's red, like the poster type */
+.date--sleigh { --cream: #FFF4C2; --deep: #5E0B10; }
+.date--sleigh .date__kicker { color: var(--cream); }
+.date--sleigh .date__title { margin-bottom: 6px; font-size: clamp(2.25rem, 1.2rem + 3.4vw, 4rem); }
+#sleigh-run > .strun { max-width: 600px; grid-row: 1 / span 2; }
+.strun__sub { font: 600 1.0625rem/1.4 var(--body); }
+/* The facts, as a torn-off ticket strip */
+.strun__facts {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 22px 0 18px;
+  background: var(--cream); color: var(--deep);
+  box-shadow: 6px 6px 0 var(--deep);
+}
+.strun__facts > div { padding: 10px 12px 12px; border-left: 2px dashed rgb(94 11 16 / .35); }
+.strun__facts > div:first-child { border-left: 0; }
+.strun__facts dt { font: 600 .625rem/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+.strun__facts dd { margin: 4px 0 0; font: 900 1.0625rem/1.1 var(--display); text-transform: uppercase; }
+/* Who's running it */
+.strun__cast { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; padding: 0; list-style: none; }
+.strun__cast li { padding: 7px 12px; border: 1.5px solid rgb(255 244 194 / .45); border-radius: 999px; font-size: .875rem; }
+.strun__cast b { color: var(--cream); margin-right: 6px; }
+.strun__cast span { opacity: .8; }
+/* Charity: a gift tag, string hole and all */
+.strun__tag {
+  position: relative;
+  display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center;
+  padding: 16px 18px 16px 34px;
+  background: #1E5C3A; color: #F2FFF4;
+  clip-path: polygon(18px 0, 100% 0, 100% 100%, 18px 100%, 0 50%);
+}
+.strun__tag::before {
+  content: ""; position: absolute; left: 16px; top: 50%;
+  width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%;
+  background: var(--deep);
+}
+.strun__pct { font: 900 clamp(2.75rem, 2rem + 2.4vw, 3.75rem)/.85 var(--display); color: #FFD95A; letter-spacing: -.02em; }
+.strun__pct span { font-size: .5em; vertical-align: top; }
+.strun__tag-title { margin-bottom: 4px; font: 900 1rem/1.15 var(--display); text-transform: uppercase; color: #FFD95A; }
+.strun__tag p:not([class]) { font-size: .9375rem; line-height: 1.45; }
+.strun__prize { margin-top: 16px; font-size: .9375rem; }
+.strun__prize span { color: #FFD95A; margin-right: 4px; }
+/* The big button */
+.strun__cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 26px; }
+.strun__go { font-size: 1.125rem; padding-inline: 26px; }
+.strun__go small { margin-left: 8px; padding: 2px 8px; background: var(--ink); color: var(--cream); font: 600 .75rem/1.4 var(--mono); vertical-align: middle; }
+.strun__with { margin-top: 22px; font: 400 .6875rem/1.6 var(--mono); opacity: .75; }
+/* The poster, pinned up with a strip of tape */
+.strun__poster { rotate: 1.5deg; }
+.strun__poster img { box-shadow: 10px 10px 0 var(--cream); }
+.strun__poster::before {
+  content: ""; position: absolute; z-index: 2; left: 50%; top: -14px;
+  width: 120px; height: 30px; translate: -50% 0; rotate: -3deg;
+  background: rgb(255 244 194 / .75);
+  box-shadow: 0 1px 3px rgb(0 0 0 / .25);
+}
+@media (max-width: 560px) {
+  .strun__facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .strun__facts > div:nth-child(3) { border-left: 0; }
+  .strun__facts > div:nth-child(n+3) { border-top: 2px dashed rgb(94 11 16 / .35); }
+  .strun__tag { grid-template-columns: 1fr; gap: 8px; }
+  .strun__go { width: 100%; text-align: center; }
+}
+/* Second pass: poster-style title, a clock, and a button that glints */
+.date--sleigh .strun__title { font-size: clamp(2.75rem, 1.4rem + 4.6vw, 5.25rem); line-height: .9; color: var(--cream); text-shadow: .05em .05em 0 var(--deep); }
+.strun__title span { display: block; }
+.strun__clock {
+  display: inline-flex; align-items: baseline; gap: 6px;
+  margin: 10px 0 12px; padding: 6px 12px;
+  background: var(--deep); color: var(--cream);
+  font: 600 .75rem/1.3 var(--mono); letter-spacing: .04em; text-transform: uppercase;
+}
+.strun__clock b { font: 900 1.125rem/1 var(--display); color: #FFD95A; }
+.strun__cast i { font-style: normal; margin-right: 6px; }
+.strun__cast li { background: rgb(0 0 0 / .14); }
+.strun__go { position: relative; overflow: hidden; padding: 16px 28px; font-size: 1.1875rem; box-shadow: 6px 6px 0 var(--deep); }
+.strun__go > span { margin-right: 6px; }
+.strun__go::after {
+  content: ""; position: absolute; inset: 0 auto 0 -60%; width: 40%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / .55), transparent);
+  animation: strun-glint 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes strun-glint { 0%, 55% { left: -60%; } 100% { left: 130%; } }
+@media (prefers-reduced-motion: reduce) { .strun__go::after { animation: none; display: none; } }
+.strun__tag { filter: drop-shadow(6px 6px 0 var(--deep)); }
+
+/* ---------- Sleigh the Run: motion and graphics ---------- */
+#sleigh-run { position: relative; }
+#sleigh-run > .strun, #sleigh-run > .strun__poster { position: relative; z-index: 1; }
+/* Snow drifting down behind the card */
+.strun-snow { position: absolute; inset: -40px -20px 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.strun-snow i {
+  position: absolute; top: -10px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%;
+  background: #FFF4C2; opacity: .55;
+  animation: strun-snow var(--t) linear var(--d) infinite;
+}
+@keyframes strun-snow { to { transform: translate(30px, 1100px); } }
+/* Sparkles round the title */
+.strun__head { position: relative; }
+.strun__star { position: absolute; width: 22px; color: #FFD95A; animation: strun-twinkle 2.4s ease-in-out infinite; }
+.strun__star svg { display: block; width: 100%; fill: currentColor; }
+.strun__star--1 { left: -14px; top: 2px; width: 16px; }
+.strun__star--2 { left: min(68%, 380px); top: -10px; animation-delay: .8s; }
+.strun__star--3 { left: min(46%, 230px); bottom: 2px; width: 14px; animation-delay: 1.6s; color: #FFF4C2; }
+@keyframes strun-twinkle { 0%, 100% { transform: scale(.3) rotate(0deg); opacity: .2; } 50% { transform: scale(1) rotate(90deg); opacity: 1; } }
+/* A stamp thumped onto the ticket */
+.strun__ticket { position: relative; }
+.strun__stamp {
+  position: absolute; right: -14px; top: -22px; z-index: 2;
+  padding: 6px 10px; border: 3px solid #C8102E; border-radius: 4px;
+  color: #C8102E; background: rgb(255 244 194 / .9);
+  font: 900 .75rem/1 var(--display); text-transform: uppercase; text-align: center; letter-spacing: .04em;
+  rotate: 12deg;
+}
+/* DJ Alric's equaliser */
+.strun__eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; margin-left: 8px; vertical-align: -1px; }
+.strun__eq u { width: 3px; height: 100%; background: #FFD95A; transform-origin: bottom; animation: strun-eq .9s ease-in-out infinite alternate; }
+.strun__eq u:nth-child(2) { animation-delay: -.3s; animation-duration: .7s; }
+.strun__eq u:nth-child(3) { animation-delay: -.6s; animation-duration: 1.1s; }
+.strun__eq u:nth-child(4) { animation-delay: -.15s; animation-duration: .8s; }
+@keyframes strun-eq { from { transform: scaleY(.2); } to { transform: scaleY(1); } }
+/* The gift tag hangs from a bow and swings */
+.strun__tagwrap { position: relative; transform-origin: 20px 50%; animation: strun-swing 4s ease-in-out infinite; }
+.strun__bow { position: absolute; left: -14px; top: 50%; width: 44px; margin-top: -30px; z-index: 2; rotate: -18deg; }
+@keyframes strun-swing { 0%, 100% { rotate: -1.2deg; } 50% { rotate: 1.2deg; } }
+/* The 3K route, with Santa running it */
+.strun__route { position: relative; margin-top: 22px; }
+.strun__route svg { display: block; width: 100%; height: auto; overflow: visible; }
+.strun__path { fill: none; stroke: #FFF4C2; stroke-width: 4; stroke-dasharray: 12 9; stroke-linecap: round; opacity: .8; animation: strun-march 1s linear infinite; }
+@keyframes strun-march { to { stroke-dashoffset: -21; } }
+.strun__pin { fill: var(--deep); stroke: #FFF4C2; stroke-width: 3; }
+.strun__pin--end { fill: #FFD95A; }
+.strun__rider { font-size: 28px; }
+.strun__lbl { position: absolute; bottom: -18px; font: 600 .625rem/1 var(--mono); text-transform: uppercase; letter-spacing: .06em; opacity: .8; }
+.strun__lbl--a { left: 0; }
+.strun__lbl--b { right: 0; color: #FFD95A; }
+.strun__route + .strun__cta { margin-top: 34px; }
+/* Poster sways on its tape and tilts toward the pointer */
+.strun__poster { transform-origin: 50% 0; animation: strun-sway 6s ease-in-out infinite; }
+@keyframes strun-sway { 0%, 100% { rotate: 1deg; } 50% { rotate: 2.2deg; } }
+/* The button's present gives a little shake on hover */
+.strun__go:hover > span { display: inline-block; animation: strun-jingle .5s ease-in-out 2; }
+@keyframes strun-jingle { 0%, 100% { rotate: 0deg; } 25% { rotate: -14deg; } 75% { rotate: 14deg; } }
+
+/* Entrance: once, when the card first comes into view */
+.strun-anim .strun__title { clip-path: inset(0 0 100% 0); translate: 0 .3em; transition: clip-path .7s cubic-bezier(.2,.8,.2,1), translate .7s cubic-bezier(.2,.8,.2,1); }
+.strun-anim .strun__facts > div { opacity: 0; translate: 0 14px; transition: opacity .4s, translate .5s cubic-bezier(.2,.8,.2,1); }
+.strun-anim .strun__stamp { opacity: 0; scale: 2.4; transition: opacity .15s, scale .35s cubic-bezier(.3,1.6,.5,1); }
+.strun-anim .strun__cast li { opacity: 0; scale: .6; transition: opacity .3s, scale .45s cubic-bezier(.3,1.6,.5,1); }
+.strun-anim .strun__tagwrap { opacity: 0; translate: -40px 0; transition: opacity .4s, translate .6s cubic-bezier(.2,.8,.2,1); }
+.strun-anim.is-in .strun__title { clip-path: inset(-.2em -.5em -.3em -.5em); translate: 0 0; }
+.strun-anim.is-in .strun__facts > div { opacity: 1; translate: 0 0; }
+.strun-anim.is-in .strun__facts > div:nth-child(1) { transition-delay: .25s; }
+.strun-anim.is-in .strun__facts > div:nth-child(2) { transition-delay: .33s; }
+.strun-anim.is-in .strun__facts > div:nth-child(3) { transition-delay: .41s; }
+.strun-anim.is-in .strun__facts > div:nth-child(4) { transition-delay: .49s; }
+.strun-anim.is-in .strun__stamp { opacity: 1; scale: 1; transition-delay: .8s; }
+.strun-anim.is-in .strun__cast li { opacity: 1; scale: 1; }
+.strun-anim.is-in .strun__cast li:nth-child(1) { transition-delay: .6s; }
+.strun-anim.is-in .strun__cast li:nth-child(2) { transition-delay: .7s; }
+.strun-anim.is-in .strun__cast li:nth-child(3) { transition-delay: .8s; }
+.strun-anim.is-in .strun__tagwrap { opacity: 1; translate: 0 0; transition-delay: .9s; }
+
+@media (max-width: 560px) {
+  .strun__stamp { right: -4px; top: -18px; }
+  .strun__star--2 { left: 74%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .strun-snow, .strun__star, .strun__rider { display: none; }
+  .strun__eq u, .strun__tagwrap, .strun__path, .strun__poster { animation: none; }
+}
+.strun__go small { white-space: nowrap; }
+@media (max-width: 560px) { .strun__go { font-size: 1.0625rem; padding-inline: 16px; white-space: nowrap; } }
+/* Read "100%" to screen readers, whatever the count-up is showing */
+.strun__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Off screen, the decorations stop moving to save battery */
+#sleigh-run.is-away *, #sleigh-run.is-away *::after { animation-play-state: paused !important; }
+/* Once the run is over: no Register button, countdown or route */
+#sleigh-run.is-over .strun__go, #sleigh-run.is-over .strun__route, #sleigh-run.is-over .strun__clock { display: none; }
