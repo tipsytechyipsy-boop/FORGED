@@ -779,7 +779,7 @@ const molten = reducedMotion ? null : startMolten();
 // ?flat shows the old flat wordmark. Phones that ask to save data keep it flat too.
 if (!/[?&]flat(?:&|$|=)/.test(location.search) && !(navigator.connection && navigator.connection.saveData)) {
   import('./forge3d.js')
-    .then(async ({ startForge3D, startBackdrop }) => {
+    .then(async ({ startForge3D }) => {
       const hero = document.getElementById('hero');
       const canvas = await startForge3D({
         ingot: document.getElementById('ingot'),
@@ -790,10 +790,176 @@ if (!/[?&]flat(?:&|$|=)/.test(location.search) && !(navigator.connection && navi
       });
       if (!canvas) return;
       document.documentElement.classList.add('has-3d');
-      startBackdrop({ hero, reducedMotion, festive: xmas });
     })
     .catch(() => { /* The flat wordmark stays. */ });
 }
+
+/* ---------- Behind the hero: a map's contour lines, cut into the dark, that heat up around your pointer ---------- */
+(function startTerrain() {
+  const hero = document.getElementById('hero');
+  const canvas = document.createElement('canvas');
+  canvas.className = 'terrain';
+  canvas.setAttribute('aria-hidden', 'true');
+  hero.prepend(canvas);
+  const ctx = canvas.getContext('2d');
+  const cold = document.createElement('canvas'); // the lines as they rest
+  const lines = document.createElement('canvas'); // the same lines, solid, to pour light into
+  const spot = document.createElement('canvas');
+  let w = 0;
+  let h = 0;
+  let dpr = 1;
+  let reach = 300;
+
+  // Hills and hollows: a few soft bumps on slow waves.
+  const hills = [[.16, .3, .2, 1], [.44, .14, .15, .8], [.62, .56, .24, 1.1], [.9, .22, .19, .95], [.28, .84, .2, .85], [.97, .85, .2, .9], [.05, .72, .13, -.6], [.76, .02, .14, -.6]];
+  const height = (x, y) => {
+    let sum = Math.sin(x * 5.1 + y * 2.3) * .16 + Math.sin(y * 6.7 - x * 3.1 + 1) * .13;
+    for (const [cx, cy, r, tall] of hills) sum += tall * Math.exp(-((x - cx) ** 2 * 1.7 + (y - cy) ** 2) / (2 * r * r));
+    return sum;
+  };
+
+  function draw() {
+    if (hero.clientWidth === w && hero.clientHeight === h) return;
+    w = hero.clientWidth;
+    h = hero.clientHeight;
+    dpr = Math.min(devicePixelRatio || 1, 1.5);
+    reach = Math.max(190, Math.min(360, w * .28));
+    [canvas, cold, lines].forEach((c) => { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); });
+    spot.width = spot.height = Math.round(reach * 2 * dpr);
+
+    // Trace each height level through a grid of samples (marching squares).
+    const step = 9;
+    const cols = Math.ceil(w / step) + 1;
+    const rows = Math.ceil(h / step) + 1;
+    const z = new Float32Array(cols * rows);
+    const span = Math.max(w, 700);
+    for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) z[r * cols + q] = height((q * step) / span, (r * step) / h);
+    const thin = new Path2D();
+    const thick = new Path2D();
+    for (let n = -8; n <= 22; n++) {
+      const level = n * .085 + .01;
+      const path = n % 5 === 0 ? thick : thin;
+      for (let r = 0; r < rows - 1; r++) {
+        for (let q = 0; q < cols - 1; q++) {
+          const a = z[r * cols + q] - level;
+          const b = z[r * cols + q + 1] - level;
+          const d = z[(r + 1) * cols + q] - level;
+          const e = z[(r + 1) * cols + q + 1] - level;
+          const cuts = [];
+          if (a > 0 !== b > 0) cuts.push([q + a / (a - b), r]);
+          if (b > 0 !== e > 0) cuts.push([q + 1, r + b / (b - e)]);
+          if (d > 0 !== e > 0) cuts.push([q + d / (d - e), r + 1]);
+          if (a > 0 !== d > 0) cuts.push([q, r + a / (a - d)]);
+          for (let k = 0; k + 1 < cuts.length; k += 2) {
+            path.moveTo(cuts[k][0] * step, cuts[k][1] * step);
+            path.lineTo(cuts[k + 1][0] * step, cuts[k + 1][1] * step);
+          }
+        }
+      }
+    }
+    const trace = (target, light, strong) => {
+      const g = target.getContext('2d');
+      g.scale(dpr, dpr);
+      g.lineCap = 'round';
+      g.lineWidth = 1;
+      g.strokeStyle = light;
+      g.stroke(thin);
+      g.lineWidth = 1.8;
+      g.strokeStyle = strong;
+      g.stroke(thick);
+    };
+    trace(cold, 'rgba(233,214,200,.075)', 'rgba(233,214,200,.13)');
+    trace(lines, 'rgba(255,255,255,.75)', '#fff');
+  }
+
+  const light = { x: 0, y: 0 };
+  const aim = { x: 0, y: 0, until: 0 };
+  function paint() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(cold, 0, 0);
+    const size = spot.width;
+    const g = spot.getContext('2d');
+    g.globalCompositeOperation = 'source-over';
+    g.clearRect(0, 0, size, size);
+    const heat = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    heat.addColorStop(0, 'rgba(255,226,150,.95)');
+    heat.addColorStop(.25, 'rgba(255,170,50,.8)');
+    heat.addColorStop(.6, 'rgba(242,87,27,.42)');
+    heat.addColorStop(1, 'rgba(201,31,24,0)');
+    g.fillStyle = heat;
+    g.fillRect(0, 0, size, size);
+    const left = Math.round(light.x * dpr - size / 2);
+    const top = Math.round(light.y * dpr - size / 2);
+    g.globalCompositeOperation = 'destination-in';
+    g.drawImage(lines, -left, -top);
+    ctx.drawImage(spot, left, top);
+  }
+
+  draw();
+  light.x = w * .5;
+  light.y = h * .5;
+  paint();
+  new ResizeObserver(() => { draw(); paint(); }).observe(hero);
+  if (reducedMotion) return;
+
+  hero.addEventListener('pointermove', (event) => {
+    const box = hero.getBoundingClientRect();
+    aim.x = event.clientX - box.left;
+    aim.y = event.clientY - box.top;
+    aim.until = performance.now() + 2600;
+  }, { passive: true });
+  let onScreen = false;
+  let running = false;
+  let last = 0;
+  function frame(now) {
+    if (!running) return;
+    const dt = Math.min(.05, (now - last) / 1000);
+    last = now;
+    // With no pointer about, the heat takes its own slow walk round the map.
+    const own = now > aim.until;
+    const x = own ? w * (.5 + .42 * Math.sin(now / 5200)) : aim.x;
+    const y = own ? h * (.42 + .3 * Math.sin(now / 3700 + 1)) : aim.y;
+    const ease = 1 - Math.exp(-dt * (own ? 1.1 : 7));
+    light.x += (x - light.x) * ease;
+    light.y += (y - light.y) * ease;
+    paint();
+    requestAnimationFrame(frame);
+  }
+  const play = () => {
+    const should = onScreen && !document.hidden && !hero.classList.contains('is-flying');
+    if (should && !running) { last = performance.now(); requestAnimationFrame(frame); }
+    running = should;
+  };
+  new IntersectionObserver((entries) => { onScreen = entries[entries.length - 1].isIntersecting; play(); }).observe(hero);
+  document.addEventListener('visibilitychange', play);
+  new MutationObserver(play).observe(hero, { attributes: true, attributeFilter: ['class'] });
+})();
+
+/* ---------- The hero clock: counts down to whichever run on the map is next ---------- */
+(function startHeroClock() {
+  const clock = document.getElementById('hero-clock');
+  const runs = [...document.querySelectorAll('.route__stop[data-starts]')]
+    .map((stop) => ({ start: Date.parse(stop.dataset.starts), end: Date.parse(stop.dataset.ends) }));
+  const cells = [...clock.querySelectorAll('b')];
+  let timer = 0;
+  function tick() {
+    const now = Date.now();
+    const run = runs.find((r) => r.end > now);
+    clock.hidden = !run;
+    if (!run) { clearInterval(timer); return; }
+    const live = now >= run.start;
+    clock.classList.toggle('is-live', live);
+    const left = Math.max(0, Math.floor((run.start - now) / 1000));
+    [Math.floor(left / 86400), Math.floor(left / 3600) % 24, Math.floor(left / 60) % 60, left % 60].forEach((n, i) => {
+      const text = String(n).padStart(2, '0');
+      if (cells[i].textContent === text) return;
+      cells[i].textContent = text;
+      if (!reducedMotion) cells[i].animate([{ transform: 'translateY(-.3em)', color: '#FFC53A' }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    });
+  }
+  timer = setInterval(tick, 1000);
+  tick();
+})();
 
 /* ---------- The route: a road with a molten trail up to the next run ---------- */
 function setupRoute() {
@@ -822,20 +988,6 @@ function setupRoute() {
     // Stops sit on alternate peaks and valleys, with labels inside each bend.
     stop.classList.add(i % 2 ? 'is-valley' : 'is-peak');
   });
-
-  // Embers rising from the hot end of the trail.
-  if (next) {
-    for (let i = 0; i < 14; i++) {
-      const ember = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      ember.setAttribute('class', 'route__ember');
-      ember.setAttribute('r', (1 + Math.random() * 1.6).toFixed(1));
-      ember.style.setProperty('--drift', `${(Math.random() * 44 - 22).toFixed(0)}px`);
-      ember.style.setProperty('--rise', `${(-34 - Math.random() * 46).toFixed(0)}px`);
-      ember.style.setProperty('--life', `${(1.1 + Math.random() * 1.1).toFixed(2)}s`);
-      ember.style.setProperty('--wait', `${(Math.random() * 2).toFixed(2)}s`);
-      embers.append(ember);
-    }
-  }
 
   // Christmas: stars twinkle along the trail, and the stretch to the next stop glows gold.
   const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -1411,6 +1563,7 @@ function startScrollEffects() {
       if (band.bottom < 0 || band.top > innerHeight) return;
       const passed = clamp((innerHeight - band.top) / (innerHeight + band.height));
       ghost.style.transform = `translateX(${((0.5 - passed) * 14).toFixed(2)}vw)`;
+      ghost.style.setProperty('--fill', `${Math.round(Math.max(0, Math.min(1, (passed - 0.12) / 0.5)) * 125 - 12)}%`);
     });
     seal.style.transform = `rotate(${(scrollY * 0.12).toFixed(1)}deg)`;
     numerals.forEach((numeral) => {
@@ -2152,6 +2305,18 @@ function startReel(reel) {
 document.querySelectorAll('.reel').forEach(startReel);
 
 
+/* ---------- KM 2: the pinned photos fan out when they arrive ---------- */
+(function startFan() {
+  const fan = document.getElementById('fan');
+  if (reducedMotion) return;
+  fan.classList.add('is-stacked');
+  new IntersectionObserver(([entry], seen) => {
+    if (!entry.isIntersecting) return;
+    fan.classList.remove('is-stacked');
+    seen.disconnect();
+  }, { threshold: .35 }).observe(fan);
+})();
+
 /* ---------- The shots: one wall of photos, with a full-screen viewer ---------- */
 (function startGallery() {
   const gallery = document.getElementById('shots');
@@ -2440,6 +2605,11 @@ document.querySelectorAll('.reel').forEach(startReel);
   }
 
   tiles.forEach((tile) => tile.addEventListener('click', () => open(tile, true)));
+  // Photos pinned up elsewhere on the page open in the same viewer.
+  document.querySelectorAll('[data-photo]').forEach((link) => {
+    const tile = tiles.find((t) => t.dataset.slug === link.dataset.photo);
+    if (tile) link.addEventListener('click', (event) => { event.preventDefault(); open(tile, true, link); });
+  });
   box.addEventListener('close', () => {
     play(false);
     document.documentElement.classList.remove('has-lightbox');

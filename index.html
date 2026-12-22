@@ -307,8 +307,8 @@
         <li class="route__stop" data-date="2026-11-14" data-ends="2026-11-14T19:00:00+05:30"><a class="route__label" href="#log"><b>14 Nov</b> <span>Chase the Sun</span></a><a class="route__pop" href="#log" tabindex="-1" aria-hidden="true"><img data-src="assets/photos/chase-the-sun-480.webp" alt="" width="480" height="594" decoding="async"><b>Chase the Sun</b><small>Anjuna · a sunset beach 3K</small></a></li>
         <li class="route__stop" data-date="2026-11-22" data-ends="2026-11-22T10:00:00+05:30"><a class="route__label" href="#log"><b>22 Nov</b> <span>Run for the Mind</span></a><a class="route__pop" href="#log" tabindex="-1" aria-hidden="true"><img data-src="assets/photos/run-for-the-mind-480.webp" alt="" width="480" height="644" decoding="async"><b>Run for the Mind</b><small>Goa Velha · 6:30 AM · free</small></a></li>
         <li class="route__stop" data-date="2026-12-20" data-ends="2026-12-20T10:00:00+05:30"><a class="route__label" href="#route"><b>20 Dec</b> <span>The Recovery Run</span></a><a class="route__pop" href="#route" tabindex="-1" aria-hidden="true"><img data-src="assets/photos/recovery-run-480.webp" alt="" width="480" height="679" decoding="async"><b>The Recovery Run</b><small>FORGED × YOS · Saligao · 6:30 AM</small></a></li>
-        <li class="route__stop" data-date="2026-12-27" data-ends="2026-12-27T10:00:00+05:30"><a class="route__label" href="#next"><b>27 Dec</b> <span>Sleigh the Run</span></a><a class="route__pop" href="#next" tabindex="-1" aria-hidden="true"><img data-src="assets/photos/sleigh-the-run-480.webp" alt="" width="480" height="678" decoding="async"><b>Sleigh the Run</b><small>Panjim · 3K run &amp; rave · 6:30 AM</small></a></li>
-        <li class="route__stop" data-date="2027-01-03" data-ends="2027-01-03T10:00:00+05:30"><a class="route__label" href="#rave-run"><b>3 Jan</b> <span>Rave &amp; Run</span></a><a class="route__pop" href="#rave-run" tabindex="-1" aria-hidden="true"><img data-src="assets/photos/rave-and-run-480.webp" alt="" width="480" height="600" decoding="async"><b>Rave &amp; Run</b><small>FORGED × Rotathon · Bicholim · 6 AM</small></a></li>
+        <li class="route__stop" data-date="2026-12-27" data-starts="2026-12-27T06:30:00+05:30" data-ends="2026-12-27T10:00:00+05:30"><a class="route__label" href="#next"><b>27 Dec</b> <span>Sleigh the Run</span></a><a class="route__pop" href="#next" tabindex="-1" aria-hidden="true"><img data-src="assets/photos/sleigh-the-run-480.webp" alt="" width="480" height="678" decoding="async"><b>Sleigh the Run</b><small>Panjim · 3K run &amp; rave · 6:30 AM</small></a></li>
+        <li class="route__stop" data-date="2027-01-03" data-starts="2027-01-03T06:00:00+05:30" data-ends="2027-01-03T10:00:00+05:30"><a class="route__label" href="#rave-run"><b>3 Jan</b> <span>Rave &amp; Run</span></a><a class="route__pop" href="#rave-run" tabindex="-1" aria-hidden="true"><img data-src="assets/photos/rave-and-run-480.webp" alt="" width="480" height="600" decoding="async"><b>Rave &amp; Run</b><small>FORGED × Rotathon · Bicholim · 6 AM</small></a></li>
         <li class="route__soon" id="route-soon"><a class="route__label" href="https://chat.whatsapp.com/GVBxCZZX6PT1FpaxrgBIuQ?mode=gi_t" target="_blank" rel="noopener" aria-label="What comes after Rave &amp; Run? Hear it first in the WhatsApp group."><i aria-hidden="true">?</i><b>Next</b></a><a class="route__pop route__pop--soon" href="https://chat.whatsapp.com/GVBxCZZX6PT1FpaxrgBIuQ?mode=gi_t" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><b>What&rsquo;s next?</b><small>New runs land in the WhatsApp group first</small></a></li>
       </ol>
     </section>
@@ -318,6 +318,7 @@
       <div class="hero__aside">
         <p class="label">Next run</p>
         <p class="hero__next" id="next-run">Sleigh the Run: Sun 27 Dec, 6:30 AM, Panjim. A 3K run &amp; rave for charity. <a class="link" href="https://run.cjaxlabs.com/" target="_blank" rel="noopener">Register now</a>.</p>
+        <p class="clock" id="hero-clock" aria-hidden="true" hidden><span><b>00</b>days</span><span><b>00</b>hrs</span><span><b>00</b>min</span><span><b>00</b>sec</span></p>
         <a class="btn btn--hot" id="hero-cta" href="https://chat.whatsapp.com/GVBxCZZX6PT1FpaxrgBIuQ?mode=gi_t" target="_blank" rel="noopener">Join the run club on WhatsApp</a>
       </div>
     </div>
@@ -415,10 +416,18 @@
     <!-- KM 2: cherry -->
     <section class="band band--cherry" id="mornings" data-km="2">
       <p class="ghost" aria-hidden="true">ANYONE</p>
-      <div class="wrap">
+      <div class="wrap anyone">
+        <div>
         <p class="label">KM 2 &nbsp;/&nbsp; The runs</p>
         <h2 class="head">You don't need to be a runner.</h2>
         <p class="lede">No experience and no pressure. Kids, teens, adults, elders: everyone's in. Fitness shouldn't feel like punishment, so we keep adding reasons to show up.</p>
+        </div>
+        <div class="fan" id="fan">
+          <a class="fan__photo" href="#shots" data-photo="k5-534"><img src="assets/gallery/5k-social-run/k5-534-480.webp" alt="Big smiles on the road" loading="lazy" decoding="async"></a>
+          <a class="fan__photo" href="#shots" data-photo="treats-3"><img src="assets/gallery/run-for-treats/treats-3-480.webp" alt="A wizard, a pirate and a princess" loading="lazy" decoding="async"></a>
+          <a class="fan__photo" href="#shots" data-photo="k5-754"><img src="assets/gallery/5k-social-run/k5-754-480.webp" alt="Push-ups, mid-run" loading="lazy" decoding="async"></a>
+          <a class="fan__photo" href="#shots" data-photo="al-87"><img src="assets/gallery/chase-the-sun/al-87-480.webp" alt="Flying the FORGED flag at sunset" loading="lazy" decoding="async"></a>
+        </div>
       </div>
     </section>
 

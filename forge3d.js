@@ -1,5 +1,5 @@
 /* The hero's FORGED in 3D: the wordmark as a real bar of steel, glowing hot at
-   the bottom, with embers rising off it. It leans towards your pointer (or your
+   the bottom, with a light sweeping across it. It leans towards your pointer (or your
    phone's tilt) and shows the heat you paint on it with your finger.
    Loaded by main.js. If WebGL isn't there, the flat wordmark simply stays. */
 import * as THREE from './assets/vendor/three.module.min.js';
@@ -232,7 +232,12 @@ export async function startForge3D({ ingot, mark, hero, reducedMotion = false, f
   forge.position.set(0, -1.1, 1.3);
   scene.add(forge);
 
-  // Embers rising off the hot edge.
+  // A lamp passes along the letters every few seconds, like light down a blade.
+  const lamp = new THREE.PointLight(0xfff0d8, 0, 5, 1.4);
+  lamp.position.set(0, 0.3, 0.9);
+  scene.add(lamp);
+
+  // Sparks: they only fly when you strike the bar.
   const EMBERS = reducedMotion ? 0 : (innerWidth < 600 ? 90 : 200);
   const ember = { pos: new Float32Array(EMBERS * 3), col: new Float32Array(EMBERS * 3), vel: [], age: [], life: [] };
   const spot = document.createElement('canvas');
@@ -252,7 +257,10 @@ export async function startForge3D({ ingot, mark, hero, reducedMotion = false, f
     ember.life[k] = 1.6 + Math.random() * 2.4;
     ember.age[k] = fresh ? Math.random() * ember.life[k] : 0;
   };
-  for (let k = 0; k < EMBERS; k++) spawn(k, true);
+  for (let k = 0; k < EMBERS; k++) {
+    spawn(k, false);
+    ember.age[k] = ember.life[k]; // spent until the first blow
+  }
   const emberGeo = new THREE.BufferGeometry();
   emberGeo.setAttribute('position', new THREE.BufferAttribute(ember.pos, 3));
   emberGeo.setAttribute('color', new THREE.BufferAttribute(ember.col, 3));
@@ -377,10 +385,16 @@ export async function startForge3D({ ingot, mark, hero, reducedMotion = false, f
     forge.intensity = 5.2 + Math.sin(t * 2.1) * 0.8 + Math.sin(t * 7.3) * 0.35 + Math.random() * 0.4;
     steel.emissiveIntensity = 1.1 + Math.sin(t * 1.3) * 0.18 + burst * 1.2;
     forge.intensity += burst * 10;
+    const pass = (t % 6.5) / 1.9;
+    lamp.intensity = pass < 1 ? Math.sin(pass * Math.PI) * 26 : 0;
+    lamp.position.x = (pass - 0.5) * WIDTH * 1.3;
 
     for (let k = 0; k < EMBERS; k++) {
+      if (ember.age[k] >= ember.life[k]) {
+        ember.col[k * 3] = ember.col[k * 3 + 1] = ember.col[k * 3 + 2] = 0; // spent sparks are invisible
+        continue;
+      }
       ember.age[k] += dt;
-      if (ember.age[k] >= ember.life[k]) spawn(k, false);
       const [vx, vy] = ember.vel[k];
       ember.pos[k * 3] += (vx + Math.sin(t * 1.7 + k) * 0.06) * dt;
       ember.pos[k * 3 + 1] += vy * dt;
@@ -414,166 +428,6 @@ export async function startForge3D({ ingot, mark, hero, reducedMotion = false, f
   new ResizeObserver(() => { fit(); if (!running) renderer.render(scene, camera); }).observe(mark);
   if (!reducedMotion) {
     new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; play(); }).observe(ingot);
-    document.addEventListener('visibilitychange', play);
-    new MutationObserver(play).observe(hero, { attributes: true, attributeFilter: ['class'] });
-    play();
-  }
-  return canvas;
-}
-
-/* Behind the hero: offcuts from the forge drifting up through the dark. Steel
-   ingots, glowing shards, hex nuts and finisher medals, rising on the heat,
-   leaning with your pointer and rushing past when you scroll. */
-export function startBackdrop({ hero, reducedMotion = false, festive = false }) {
-  const canvas = document.createElement('canvas');
-  canvas.className = 'forge3d-bg';
-  canvas.setAttribute('aria-hidden', 'true');
-  let renderer;
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  } catch (error) {
-    return null;
-  }
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
-  renderer.setClearColor(0x000000, 0);
-
-  const scene = new THREE.Scene();
-  scene.environment = forgeRoom(renderer, festive);
-  scene.fog = new THREE.Fog(0x0a0809, 12, 30);
-  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 60);
-  camera.position.set(0, 0, 10);
-
-  const key = new THREE.DirectionalLight(festive ? 0xeaf4ff : 0xfff1dd, 1.2);
-  key.position.set(-3, 5, 6);
-  scene.add(key);
-  const furnace = new THREE.PointLight(0xff5a14, 40, 22, 1.4);
-  furnace.position.set(0, -7, 3);
-  scene.add(furnace);
-
-  const steel = new THREE.MeshStandardMaterial({ color: 0xd8d2ca, metalness: 0.95, roughness: 0.28 });
-  const iron = new THREE.MeshStandardMaterial({ color: 0x4a403b, metalness: 0.85, roughness: 0.45 });
-  const gold = new THREE.MeshStandardMaterial({ color: 0xe9b949, metalness: 1, roughness: 0.25 });
-  const hot = () => new THREE.MeshStandardMaterial({
-    color: 0x2a120c, metalness: 0.6, roughness: 0.5, emissive: 0xff5a10, emissiveIntensity: 1.6,
-  });
-  const bauble = new THREE.MeshStandardMaterial({ color: 0xb3141c, metalness: 0.8, roughness: 0.2 });
-
-  const ingot = new THREE.BoxGeometry(0.9, 0.26, 0.34);
-  const shard = new THREE.IcosahedronGeometry(0.32, 0);
-  const nut = new THREE.TorusGeometry(0.24, 0.1, 6, 6);
-  const medal = new THREE.CylinderGeometry(0.3, 0.3, 0.06, 36);
-  const link = new THREE.TorusGeometry(0.22, 0.055, 10, 24);
-  link.scale(1.5, 1, 1);
-  const ball = new THREE.SphereGeometry(0.26, 24, 16);
-  const kinds = [
-    [ingot, steel], [ingot, hot], [shard, hot], [shard, iron], [nut, steel], [nut, iron],
-    [medal, gold], [link, steel], [shard, hot], [ingot, iron],
-  ];
-  if (festive) kinds.push([ball, bauble], [ball, gold], [ball, bauble]);
-
-  const COUNT = innerWidth < 600 ? 14 : 28;
-  const pieces = [];
-  const place = (p, anywhere) => {
-    p.position.z = -16 + Math.random() * 12;
-    // Spread across what the camera can see at that depth.
-    const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.position.z - p.position.z);
-    p.userData.halfH = half;
-    p.position.x = (Math.random() * 2 - 1) * half * camera.aspect * 1.05;
-    p.position.y = anywhere ? (Math.random() * 2 - 1) * half : -half - 0.6;
-  };
-  for (let k = 0; k < COUNT; k++) {
-    const [geo, mat] = kinds[k % kinds.length];
-    const material = mat === hot ? hot() : mat;
-    const p = new THREE.Mesh(geo, material);
-    p.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
-    p.scale.setScalar((0.8 + Math.random() * 0.8) * (innerWidth < 600 ? 0.65 : 1));
-    p.userData.spin = [(Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 0.5];
-    p.userData.rise = 0.18 + Math.random() * 0.35;
-    p.userData.sway = Math.random() * 6;
-    p.userData.glow = Math.random() * 6;
-    pieces.push(p);
-    scene.add(p);
-  }
-
-  function fit() {
-    const w = hero.clientWidth;
-    const h = hero.clientHeight;
-    if (!w || !h) return;
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    pieces.forEach((p) => place(p, true));
-  }
-
-  const aim = { x: 0, y: 0 };
-  const lean = { x: 0, y: 0 };
-  if (!reducedMotion) {
-    addEventListener('pointermove', (event) => {
-      aim.x = (event.clientX / innerWidth) * 2 - 1;
-      aim.y = (event.clientY / innerHeight) * 2 - 1;
-    }, { passive: true });
-  }
-  let lastScroll = scrollY;
-  let rush = 0;
-
-  let running = false;
-  let onScreen = true;
-  let last = performance.now();
-  function frame(now) {
-    if (!running) return;
-    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
-    last = now;
-    const t = now / 1000;
-
-    // Scrolling down blows the pieces upward, faster, for a moment.
-    rush += (scrollY - lastScroll) * 0.02;
-    lastScroll = scrollY;
-    rush *= Math.exp(-dt * 3);
-    rush = Math.max(-6, Math.min(12, rush));
-
-    const ease = 1 - Math.exp(-dt * 2.5);
-    lean.x += (aim.x - lean.x) * ease;
-    lean.y += (aim.y - lean.y) * ease;
-    camera.position.x = lean.x * 0.9;
-    camera.position.y = -lean.y * 0.6;
-    camera.lookAt(0, 0, -4);
-
-    furnace.intensity = 36 + Math.sin(t * 1.7) * 6 + Math.random() * 3;
-    pieces.forEach((p) => {
-      const d = p.userData;
-      p.rotation.x += d.spin[0] * dt * (1 + Math.abs(rush) * 0.3);
-      p.rotation.y += d.spin[1] * dt * (1 + Math.abs(rush) * 0.3);
-      p.rotation.z += d.spin[2] * dt;
-      p.position.y += (d.rise + rush) * dt;
-      p.position.x += Math.sin(t * 0.4 + d.sway) * 0.05 * dt;
-      if (p.material.emissiveIntensity) p.material.emissiveIntensity = 0.9 + Math.sin(t * 1.3 + d.glow) * 0.6;
-      if (p.position.y > d.halfH + 0.8) place(p, false);
-      else if (p.position.y < -d.halfH - 1) { place(p, false); p.position.y = d.halfH + 0.6; }
-    });
-    renderer.render(scene, camera);
-    requestAnimationFrame(frame);
-  }
-  function play() {
-    const should = onScreen && !document.hidden && !hero.classList.contains('is-flying');
-    if (should && !running) {
-      running = true;
-      last = performance.now();
-      lastScroll = scrollY;
-      requestAnimationFrame(frame);
-    } else if (!should) {
-      running = false;
-    }
-  }
-
-  hero.prepend(canvas);
-  fit();
-  renderer.render(scene, camera);
-  new ResizeObserver(() => { fit(); if (!running) renderer.render(scene, camera); }).observe(hero);
-  if (!reducedMotion) {
-    new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; play(); }).observe(hero);
     document.addEventListener('visibilitychange', play);
     new MutationObserver(play).observe(hero, { attributes: true, attributeFilter: ['class'] });
     play();
