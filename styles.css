@@ -2860,48 +2860,69 @@ html.has-lightbox { overflow: hidden; }
   position: relative; height: clamp(440px, 58vw, 700px);
   margin-right: calc(var(--gutter) * -1); overflow: hidden;
   touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; scroll-margin-top: 12px;
-  -webkit-mask-image: linear-gradient(transparent, #000 9%, #000 88%, transparent);
-  mask-image: linear-gradient(transparent, #000 9%, #000 88%, transparent);
 }
 .runmap__stage.is-held { cursor: grabbing; }
-.runmap__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* The land and sea melt into the band's yellow; labels and buttons stay sharp. */
+.runmap__canvas {
+  --fade-y: linear-gradient(180deg, rgb(0 0 0 / 0) 0.0%, rgb(0 0 0 / 0.06) 4.0%, rgb(0 0 0 / 0.26) 8.0%, rgb(0 0 0 / 0.58) 12.0%, rgb(0 0 0 / 0.88) 16.0%, rgb(0 0 0 / 1) 20.0%, rgb(0 0 0 / 1) 80.0%, rgb(0 0 0 / 0.88) 84.0%, rgb(0 0 0 / 0.58) 88.0%, rgb(0 0 0 / 0.26) 92.0%, rgb(0 0 0 / 0.06) 96.0%, rgb(0 0 0 / 0) 100.0%);
+  --fade-x: linear-gradient(90deg, rgb(0 0 0 / 0) 0.0%, rgb(0 0 0 / 0.06) 5.2%, rgb(0 0 0 / 0.26) 10.4%, rgb(0 0 0 / 0.58) 15.6%, rgb(0 0 0 / 0.88) 20.8%, rgb(0 0 0 / 1) 26.0%, rgb(0 0 0 / 1) 86.0%, rgb(0 0 0 / 0.88) 88.8%, rgb(0 0 0 / 0.58) 91.6%, rgb(0 0 0 / 0.26) 94.4%, rgb(0 0 0 / 0.06) 97.2%, rgb(0 0 0 / 0) 100.0%);
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  -webkit-mask-image: var(--fade-y), var(--fade-x); -webkit-mask-composite: source-in;
+  mask-image: var(--fade-y), var(--fade-x); mask-composite: intersect;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; /* or a hairline shows where it tiles */
+}
 .runmap.is-plain { grid-template-columns: minmax(0, 560px); }
 .runmap.is-plain .runmap__stage { display: none; }
 
-.runmap__label { position: absolute; left: 0; top: 0; width: 0; height: 0; padding: 0; border: 0; background: none; color: #FFF4EC; text-align: left; cursor: pointer; }
-.runmap__label > span {
-  position: absolute; top: 2px; display: grid; width: max-content; padding: 6px 9px 7px;
-  background: var(--ink); opacity: 0; scale: .7; transition: opacity .25s, scale .35s cubic-bezier(.2, 1.4, .4, 1);
+.runmap__label { position: absolute; z-index: 2; left: 0; top: 0; width: 0; height: 0; color: #FFF4EC; pointer-events: none; }
+.runmap__card {
+  position: absolute; top: 0; display: grid; width: max-content; background: var(--ink); translate: 0 -50%;
+  opacity: 0; scale: .7; transition: opacity .25s, scale .4s cubic-bezier(.2, 1.4, .4, 1);
 }
-.runmap__label--left > span { right: 26px; transform-origin: 100% 0; }
-.runmap__label--right > span, .runmap__label--low > span { left: 26px; transform-origin: 0 0; }
-.runmap__label--low > span { top: 22px; }
-.runmap__label.is-in > span { opacity: 1; scale: 1; }
-.runmap__label time { font: 900 .8125rem/1.2 var(--display); color: #FFC53A; }
-.runmap__label b { font: 900 .9375rem/1.12 var(--display); }
-.runmap__label span span { font-size: .8125rem; line-height: 1.3; }
-.runmap__label img { display: none; width: 148px; height: auto; margin-bottom: 8px; }
-.runmap__stage.has-active .runmap__label:not(.is-active) > span { opacity: 0; pointer-events: none; }
-.runmap__label.is-active { z-index: 2; }
-.runmap__label.is-active > span { top: -96px; padding: 8px 8px 10px; box-shadow: 6px 6px 0 rgb(60 14 0 / .45); }
-.runmap__label.is-active img { display: block; }
-.runmap__label--left.is-active > span { right: 48px; }
-.runmap__label--right.is-active > span, .runmap__label--low.is-active > span { left: 48px; }
-.runmap__back { position: absolute; z-index: 3; left: 50%; bottom: 13%; translate: -50% 0; padding: 12px 18px; border: 0; background: var(--ink); color: #FFC53A; font: 800 .9375rem/1 var(--display); cursor: pointer; }
+.runmap__label--left .runmap__card { right: 0; transform-origin: 100% 50%; }
+.runmap__label--right .runmap__card { left: 0; transform-origin: 0 50%; }
+.runmap__label.is-in .runmap__card { opacity: 1; scale: 1; pointer-events: auto; }
+.runmap__name { display: grid; padding: 6px 9px 7px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.runmap__name time { font: 900 .8125rem/1.2 var(--display); color: #FFC53A; }
+.runmap__name b { font: 900 .9375rem/1.12 var(--display); }
+.runmap__name span { font-size: .8125rem; line-height: 1.3; }
+.runmap__poster, .runmap__shots { display: none; }
+.runmap__stage.has-active .runmap__label:not(.is-active) .runmap__card { opacity: 0; scale: .7; pointer-events: none; }
+.runmap__label.is-active { z-index: 3; }
+.runmap__label.is-active .runmap__card { width: 188px; box-shadow: 0 18px 40px rgb(0 0 0 / .5); animation: runmap-card .45s cubic-bezier(.2, 1.3, .4, 1); }
+.runmap__label.is-active .runmap__poster { display: block; width: 100%; height: auto; }
+.runmap__label.is-active .runmap__name { padding: 9px 10px 10px; cursor: default; }
+.runmap__label.is-active .runmap__shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 0 3px 3px; }
+.runmap__shots button { padding: 0; border: 0; background: #33211b; aspect-ratio: 1; overflow: hidden; cursor: zoom-in; }
+.runmap__shots img { display: block; width: 100%; height: 100%; object-fit: cover; transition: scale .3s; }
+@media (hover: hover) { .runmap__shots button:hover img { scale: 1.1; } }
+.runmap__shots button:focus-visible { outline: 3px solid #FFC53A; outline-offset: -3px; }
+@keyframes runmap-card { from { opacity: 0; scale: .6; } }
+
+.runmap__wires { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.runmap__wires line { stroke: #FFF4EC; stroke-width: 1.5; transition: opacity .25s; }
+.runmap__place {
+  position: absolute; left: 0; top: 0; color: #FFE3C4; font: 700 .75rem/1 var(--display); white-space: nowrap;
+  text-shadow: 0 0 5px #120605, 0 0 10px #120605; opacity: 0; transition: opacity .5s; pointer-events: none;
+}
+.runmap__place.is-in { opacity: .85; }
+.runmap__place--sea { color: #A9DCDA; font-weight: 500; font-size: .9375rem; text-shadow: none; }
+
+.runmap__back { position: absolute; z-index: 4; left: 0; bottom: 0; padding: 15px 18px; border: 0; background: var(--ink); color: #FFC53A; font: 800 .9375rem/1 var(--display); cursor: pointer; }
 .runmap__back[hidden] { display: none; }
-.runmap__credit { position: absolute; left: 0; bottom: 12%; font-size: .6875rem; }
+.runmap__back:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.runmap__credit { position: absolute; z-index: 1; right: var(--gutter); bottom: 6px; color: var(--ink); font-size: .6875rem; }
+.runmap.is-plain .runmap__credit { display: none; }
 .runmap__credit a { color: inherit; }
 @media (max-width: 860px) {
   .runmap { grid-template-columns: minmax(0, 1fr); }
-  .runmap__credit { left: var(--gutter); bottom: 4%; }
-  .runmap__stage { order: -1; height: min(112vw, 72svh); margin-inline: calc(var(--gutter) * -1); }
-  .runmap__label:not(.is-active) b, .runmap__label:not(.is-active) span span { display: none; }
-  .runmap__label--low:not(.is-active) > span { translate: 0 12px; }
-  .runmap__label:not(.is-active) > span { top: 0; padding: 4px 6px; }
-  .runmap__label--left:not(.is-active) > span { right: 17px; }
-  .runmap__label--right:not(.is-active) > span, .runmap__label--low:not(.is-active) > span { left: 17px; }
-  .runmap__label img { width: 104px; }
-  .runmap__label--left.is-active > span { right: 34px; }
-  .runmap__label--right.is-active > span, .runmap__label--low.is-active > span { left: 34px; }
+  .runmap__stage { order: -1; margin-bottom: 20px; height: min(128vw, 76svh); margin-inline: calc(var(--gutter) * -1); }
+  .runmap__label:not(.is-active) b, .runmap__label:not(.is-active) .runmap__name span { display: none; }
+  .runmap__label:not(.is-active) .runmap__name { padding: 6px 7px; }
+  .runmap__canvas { --fade-y: linear-gradient(180deg, rgb(0 0 0 / 0) 0.0%, rgb(0 0 0 / 0.06) 3.2%, rgb(0 0 0 / 0.26) 6.4%, rgb(0 0 0 / 0.58) 9.6%, rgb(0 0 0 / 0.88) 12.8%, rgb(0 0 0 / 1) 16.0%, rgb(0 0 0 / 1) 82.0%, rgb(0 0 0 / 0.88) 85.6%, rgb(0 0 0 / 0.58) 89.2%, rgb(0 0 0 / 0.26) 92.8%, rgb(0 0 0 / 0.06) 96.4%, rgb(0 0 0 / 0) 100.0%); --fade-x: linear-gradient(#000, #000); }
+  .runmap__back { left: var(--gutter); padding: 13px 14px; font-size: .875rem; }
+  .runmap__credit { font-size: .625rem; }
+  .runmap__label.is-active .runmap__card { width: 148px; }
+  .runmap__name b { font-size: .875rem; }
 }
-@media (prefers-reduced-motion: reduce) { .runmap__label > span, .runmap__run { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .runmap__card, .runmap__run { transition: none; } .runmap__label.is-active .runmap__card { animation: none; } }

@@ -2234,7 +2234,7 @@ if (admin) startAdmin();
 (function startRunLog() {
   const root = document.getElementById('runmap');
   const stage = document.getElementById('runmap-stage');
-  const back = document.getElementById('runmap-back');
+  const control = document.getElementById('runmap-back');
   // Runs that are still to come stay off the map until they're over.
   const items = [...root.querySelectorAll('.runmap__list li')].filter((item) => {
     const done = !item.dataset.ends || Date.now() >= Date.parse(item.dataset.ends);
@@ -2242,43 +2242,78 @@ if (admin) startAdmin();
     return done;
   });
   const buttons = items.map((item) => item.querySelector('button'));
+  const offsets = items.map((item) => item.dataset.offset.split(' ').map(Number));
+
+  // Each pin's label; the one you pick opens into the poster and a few photos.
   const labels = items.map((item, i) => {
-    const label = document.createElement('button');
-    label.type = 'button';
-    label.tabIndex = -1; // the list beside the map has the same runs for the keyboard
-    label.setAttribute('aria-hidden', 'true');
-    label.className = `runmap__label runmap__label--${item.dataset.side}`;
-    const card = document.createElement('span');
+    const label = document.createElement('div');
+    label.className = `runmap__label runmap__label--${offsets[i][0] < 0 ? 'left' : 'right'}`;
+    const card = document.createElement('div');
+    card.className = 'runmap__card';
     const poster = document.createElement('img');
+    poster.className = 'runmap__poster';
     poster.alt = '';
     poster.dataset.src = item.dataset.poster;
-    const text = buttons[i].cloneNode(true);
-    card.append(poster, ...text.childNodes);
+    const name = document.createElement('button');
+    name.type = 'button';
+    name.className = 'runmap__name';
+    name.tabIndex = -1; // the list beside the map has the same runs for the keyboard
+    name.setAttribute('aria-hidden', 'true');
+    name.append(...buttons[i].cloneNode(true).childNodes);
+    name.addEventListener('click', () => { if (i !== active) select(i); });
+    card.append(poster, name);
+    const slugs = (item.dataset.photos || '').split(' ').filter(Boolean);
+    const shots = document.createElement('div');
+    shots.className = 'runmap__shots';
+    slugs.forEach((slug) => {
+      const tile = document.querySelector(`.gallery__open[data-slug="${slug}"]`);
+      if (!tile) return;
+      const shot = document.createElement('button');
+      shot.type = 'button';
+      shot.dataset.photo = slug; // the gallery's viewer opens these
+      shot.setAttribute('aria-label', `Open photo${tile.dataset.caption ? `: ${tile.dataset.caption}` : ''}`);
+      const pic = document.createElement('img');
+      pic.alt = '';
+      pic.dataset.src = tile.querySelector('img').getAttribute('src');
+      shot.append(pic);
+      shots.append(shot);
+    });
+    if (shots.children.length) card.append(shots);
     label.append(card);
     stage.append(label);
     return label;
   });
+  const fill = (i) => labels[i].querySelectorAll('img[data-src]').forEach((img) => {
+    img.src = img.dataset.src;
+    img.removeAttribute('data-src');
+  });
+
   let map = null;
   let active = -1;
+  let touring = false;
+  function show(i) {
+    active = i;
+    buttons.forEach((button, k) => button.setAttribute('aria-pressed', String(k === i)));
+    labels.forEach((label, k) => label.classList.toggle('is-active', k === i));
+    stage.classList.toggle('has-active', i >= 0 || touring);
+    if (i >= 0) fill(i);
+    control.hidden = !map || (reducedMotion && i < 0);
+    control.textContent = touring ? 'Stop' : i >= 0 ? 'Show all runs' : 'Replay the runs';
+  }
   function select(i) {
-    active = i === active ? -1 : i;
-    buttons.forEach((button, k) => button.setAttribute('aria-pressed', String(k === active)));
-    labels.forEach((label, k) => label.classList.toggle('is-active', k === active));
-    stage.classList.toggle('has-active', active >= 0);
-    back.hidden = active < 0;
-    if (active >= 0) {
-      const poster = labels[active].querySelector('img');
-      if (!poster.src) poster.src = poster.dataset.src;
-    }
-    map?.select(active);
+    touring = false;
+    show(i);
+    map?.select(i);
   }
   buttons.forEach((button, i) => button.addEventListener('click', () => {
-    select(i);
+    select(i === active && !touring ? -1 : i);
     // On a phone the map sits above the list: bring it back into view.
     if (active >= 0 && stage.getBoundingClientRect().top < 0) stage.scrollIntoView({ block: 'start', behavior: reducedMotion ? 'auto' : 'smooth' });
   }));
-  labels.forEach((label, i) => label.addEventListener('click', () => { if (i !== active) select(i); }));
-  back.addEventListener('click', () => select(-1));
+  control.addEventListener('click', () => {
+    if (touring || active >= 0) select(-1);
+    else map.startTour();
+  });
 
   const plain = () => root.classList.add('is-plain');
   if (navigator.connection && navigator.connection.saveData) { plain(); return; }
@@ -2290,13 +2325,20 @@ if (admin) startAdmin();
         stage,
         labels,
         reducedMotion,
-        runs: items.map((item) => ({ lat: Number(item.dataset.lat), lon: Number(item.dataset.lon) })),
-        onSelect: (i) => { if (i >= 0 || active >= 0) select(i < 0 ? active : i); },
+        runs: items.map((item, i) => ({ lat: Number(item.dataset.lat), lon: Number(item.dataset.lon), offset: offsets[i] })),
+        onSelect: (i) => { if (i >= 0 || active >= 0 || touring) select(i); },
+        // The fireball's replay: i is the run it has just reached, or -1 between runs.
+        onTour: (i, going) => {
+          if (going && !touring) labels.forEach((_, k) => fill(k));
+          touring = going;
+          show(i);
+        },
       }))
       .then((started) => {
         map = started;
-        if (!map) plain();
-        else if (active >= 0) map.select(active);
+        if (!map) { plain(); return; }
+        show(active);
+        if (active >= 0) map.select(active);
       })
       .catch(plain);
   }, { rootMargin: '900px 0px' });
@@ -2605,9 +2647,10 @@ if (admin) startAdmin();
 
   tiles.forEach((tile) => tile.addEventListener('click', () => open(tile, true)));
   // Photos pinned up elsewhere on the page open in the same viewer.
-  document.querySelectorAll('[data-photo]').forEach((link) => {
-    const tile = tiles.find((t) => t.dataset.slug === link.dataset.photo);
-    if (tile) link.addEventListener('click', (event) => { event.preventDefault(); open(tile, true, link); });
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest?.('[data-photo]');
+    const tile = link && tiles.find((t) => t.dataset.slug === link.dataset.photo);
+    if (tile) { event.preventDefault(); open(tile, true, link); }
   });
   box.addEventListener('close', () => {
     play(false);
