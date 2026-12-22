@@ -2152,16 +2152,14 @@ function startReel(reel) {
 document.querySelectorAll('.reel').forEach(startReel);
 
 
-/* ---------- Gallery: Chase the Sun in photos, with a full-screen viewer ---------- */
+/* ---------- The shots: one wall of photos, with a full-screen viewer ---------- */
 (function startGallery() {
-  const gallery = document.getElementById('gallery-chase');
+  const gallery = document.getElementById('shots');
   if (!gallery || !document.documentElement.classList.contains('show-gallery')) return;
   const wall = document.getElementById('gallery-wall');
   const items = [...gallery.querySelectorAll('.gallery__item')];
   const tiles = items.map((item) => item.querySelector('.gallery__open'));
-  const filterButtons = [...gallery.querySelectorAll('.gallery__filter')];
   const more = document.getElementById('gallery-more');
-  const wide = matchMedia('(min-width: 1000px)');
   const phone = matchMedia('(max-width: 599.98px)');
 
   // Photos fade in over their own colour once they've loaded.
@@ -2171,172 +2169,166 @@ document.querySelectorAll('.reel').forEach(startReel);
     else img.addEventListener('load', () => img.classList.add('is-loaded'), { once: true });
   });
 
-  /* The sun in the 14 sets as you go through the evening's photos. */
-  const sun = document.getElementById('gallery-sun');
-  let sunQueued = false;
-  let inView = false;
-  function setSun() {
-    sunQueued = false;
-    let share;
-    if (wide.matches) {
-      // beside the wall: progress through the photos
-      const box = wall.getBoundingClientRect();
-      share = (innerHeight * 0.55 - box.top) / Math.max(1, box.height - innerHeight * 0.25);
-    } else {
-      // above the wall: as the numeral rises up the screen
-      const box = sun.getBoundingClientRect();
-      share = (innerHeight * 0.85 - box.top) / (innerHeight * 0.75);
-    }
-    sun.style.setProperty('--sun', Math.min(1, Math.max(0, share)).toFixed(3));
-  }
-  new IntersectionObserver(([entry]) => {
-    inView = entry.isIntersecting;
-    if (inView) setSun();
-  }).observe(gallery);
-  addEventListener('scroll', () => {
-    if (inView && !sunQueued) {
-      sunQueued = true;
-      requestAnimationFrame(setSun);
-    }
-  }, { passive: true });
-
-  /* Pick a run by its date. Only runs with photos show the wall; the rest say what's coming. */
-  const RUNS = {
-    '2026-10-25': {
-      day: '25', month: 'Oct', title: '5K Social Run',
-      intro: "Calangute's first-ever 5K community run, with MC Sammy on the mic at sunrise.",
-      photos: true, stamp: "25 10 '26", file: '5k-social-run',
-    },
-    '2026-10-31': {
-      day: '31', month: 'Oct', title: 'Run for Treats',
-      intro: 'A Halloween social run with Ninety7: costumes, cupcakes, a ghost on a swing and a spooky little treat.',
-      photos: true, stamp: "31 10 '26", file: 'run-for-treats',
-    },
-    '2026-11-14': {
-      day: '14', month: 'Nov', title: 'Chase the Sun',
-      intro: 'Warm-up at Paloma, a sunset run along Anjuna beach and a party after dark, on 14\u00A0November.',
-      photos: true, chapters: true, stamp: "14 11 '26", file: 'chase-the-sun',
-    },
-    '2026-11-22': {
-      day: '22', month: 'Nov', title: 'Run for the Mind',
-      intro: "A free 3K run and rave for men's mental health on the Goa Velha Highway.",
-      empty: ["This run hasn't happened yet", 'Photos go up after the run on 22 November. Come and be in them.'],
-      link: ["RSVP: I'm in", '#run-for-the-mind'],
-      after: ['Photos are coming soon', 'The photos from Run for the Mind are being picked. Check back soon.'],
-    },
-  };
-  const runTabs = [...gallery.querySelectorAll('.gallery__run')];
-  const monthEl = document.getElementById('gallery-month');
-  const titleEl = document.getElementById('gallery-title');
-  const introEl = document.getElementById('gallery-intro');
-  const filtersEl = document.getElementById('gallery-filters');
-  const hintEl = document.getElementById('gallery-hint');
+  /* A few rows at first, then more at a time. */
   const gridEl = document.getElementById('gallery-grid');
-  const emptyEl = document.getElementById('gallery-empty');
-  let run = '2026-11-14';
-  function selectRun(key, focusTab) {
-    run = key;
-    const data = RUNS[key];
-    runTabs.forEach((tab) => {
-      const on = tab.dataset.run === key;
-      tab.setAttribute('aria-selected', String(on));
-      tab.tabIndex = on ? 0 : -1;
-      if (on && focusTab) tab.focus();
-    });
-    sun.textContent = data.day;
-    monthEl.textContent = data.month;
-    titleEl.textContent = data.title;
-    introEl.textContent = data.intro;
-    const has = Boolean(data.photos);
-    filter = 'all';
-    expanded = false;
-    moreRows = 0;
-    filterButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === 'all')));
-    filtersEl.hidden = !data.chapters;
-    hintEl.hidden = !has;
-    gridEl.hidden = !has;
-    emptyEl.hidden = has;
-    if (has) {
-      apply(false);
-    } else {
-      wall.classList.remove('is-collapsed');
-      more.hidden = true;
-      const over = data.after && Date.now() > new Date(`${key}T10:00:00+05:30`).getTime();
-      const [heading, text] = over ? data.after : data.empty;
-      document.getElementById('gallery-empty-title').textContent = heading;
-      document.getElementById('gallery-empty-text').textContent = text;
-      const link = document.getElementById('gallery-empty-link');
-      link.hidden = over || !data.link;
-      if (data.link) {
-        link.textContent = data.link[0];
-        link.href = data.link[1];
-        const away = data.link[1].startsWith('http');
-        link.target = away ? '_blank' : '';
-        link.rel = away ? 'noopener' : '';
-      }
-    }
-    setSun();
+  let moreRows = 0;
+  let opened = false;
+  function apply() {
+    gridEl.style.setProperty('--rows-more', String(moreRows));
+    wall.classList.add('is-collapsed');
+    // Count the photos still below the cut; if none are, it's all on show.
+    const cut = gridEl.getBoundingClientRect().top + gridEl.clientHeight - 4;
+    const left = items.filter((item) => item.getBoundingClientRect().top >= cut).length;
+    wall.classList.toggle('is-collapsed', left > 0);
+    more.hidden = !left;
+    more.textContent = 'Show more photos';
   }
-  runTabs.forEach((tab, i) => {
-    tab.addEventListener('click', () => selectRun(tab.dataset.run));
-    // Arrow keys move between the dates, like any set of tabs.
-    tab.addEventListener('keydown', (event) => {
-      const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-      if (!step) return;
-      event.preventDefault();
-      selectRun(runTabs[(i + step + runTabs.length) % runTabs.length].dataset.run, true);
-    });
+  more.addEventListener('click', () => {
+    if (opened) moreRows += phone.matches ? 24 : 16;
+    opened = true;
+    gridEl.hidden = false;
+    apply();
   });
 
-  /* Chapters and "show all", with the photos sliding to their new places. */
-  let filter = 'all';
-  let expanded = false;
-  let moreRows = 0; // rows added by "Show more", a few at a time
-  function apply(animate) {
-    const before = new Map();
-    if (animate && !reducedMotion) items.forEach((item) => { if (!item.hidden) before.set(item, item.getBoundingClientRect()); });
-    items.forEach((item) => { item.hidden = item.dataset.run !== run || !(filter === 'all' || item.dataset.chapter === filter); });
-    const showing = items.filter((item) => !item.hidden).length;
-    const collapsed = !expanded && Boolean(RUNS[run].photos) && showing > 12;
-    gridEl.style.setProperty('--rows-more', String(moreRows));
-    wall.classList.toggle('is-collapsed', collapsed);
-    more.hidden = !collapsed;
-    if (collapsed) {
-      // Count the photos still below the cut; if none are, it's all on show.
-      const cut = gridEl.getBoundingClientRect().top + gridEl.clientHeight - 4;
-      const left = items.filter((item) => !item.hidden && item.getBoundingClientRect().top >= cut).length;
-      if (!left) {
-        wall.classList.remove('is-collapsed');
-        more.hidden = true;
+  /* The strips: three rows of photos sliding past each other. They speed up as you
+     scroll, stop under the pointer, and can be dragged. */
+  (function startReel() {
+    const reel = document.getElementById('shots-reel');
+    const isBig = (tile) => tile.parentElement.matches('.is-hero, .is-feature');
+    const big = tiles.filter(isBig).slice(0, 11);
+    const small = tiles.filter((tile) => !isBig(tile)).slice(0, 28);
+    const sets = [small.filter((_, i) => i % 2 === 0), big, small.filter((_, i) => i % 2)];
+    const sharp = innerWidth >= 1000;
+    const photo = (tile, copy, middle) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'shots__photo';
+      button.style.aspectRatio = `${tile.dataset.w} / ${tile.dataset.h}`;
+      button.style.setProperty('--tile', tile.style.getPropertyValue('--tile'));
+      const pic = document.createElement('img');
+      pic.loading = 'lazy';
+      pic.decoding = 'async';
+      pic.alt = '';
+      pic.draggable = false;
+      pic.src = middle && sharp ? tile.dataset.full : tile.querySelector('img').getAttribute('src');
+      button.append(pic);
+      if (copy) { // the second copy only closes the loop
+        button.tabIndex = -1;
+        button.setAttribute('aria-hidden', 'true');
       } else {
-        more.textContent = `Show more photos (${left} more)`;
+        button.setAttribute('aria-label', `Open photo${tile.dataset.caption ? `: ${tile.dataset.caption}` : ''}`);
       }
-    }
-    if (!before.size) return;
-    items.forEach((item) => {
-      if (item.hidden) return;
-      const now = item.getBoundingClientRect();
-      const was = before.get(item);
-      if (was) {
-        const dx = was.left - now.left;
-        const dy = was.top - now.top;
-        if (dx || dy) item.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.2,.8,.2,1)' });
-      } else {
-        item.animate([{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 140, easing: 'ease-out', fill: 'backwards' });
-      }
+      button.addEventListener('click', () => open(tile, true, button));
+      return button;
+    };
+    const rows = sets.map((set, r) => {
+      const row = document.createElement('div');
+      row.className = `shots__row${r === 1 ? ' shots__row--big' : ''}`;
+      const belt = document.createElement('div');
+      belt.className = 'shots__belt';
+      (reducedMotion ? [0] : [0, 1]).forEach((copy) => set.forEach((tile) => belt.append(photo(tile, copy, r === 1))));
+      row.append(belt);
+      reel.append(row);
+      return { row, belt, count: set.length, dir: r === 1 ? 1 : -1, x: 0, kick: 0, loop: 0, held: false, over: false };
     });
-  }
-  filterButtons.forEach((button) => button.addEventListener('click', () => {
-    filter = button.dataset.filter;
-    moreRows = 0;
-    filterButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
-    apply(true);
-  }));
-  more.addEventListener('click', () => {
-    moreRows += phone.matches ? 24 : 16;
-    apply(false);
-  });
-  selectRun(run);
+    // The film's punched edges; they roll along with the row beside them.
+    const edges = ['prepend', 'append'].map((place) => {
+      const edge = document.createElement('div');
+      edge.className = 'shots__edge';
+      edge.setAttribute('aria-hidden', 'true');
+      reel[place](edge);
+      return edge;
+    });
+    rows[0].edge = edges[0];
+    rows[2].edge = edges[1];
+    if (reducedMotion) return; // the rows are plain sideways scrollers instead
+
+    const measure = () => rows.forEach((s) => { s.loop = s.belt.children[s.count].offsetLeft - s.belt.children[0].offsetLeft; });
+    measure();
+    new ResizeObserver(measure).observe(reel);
+    const put = (s) => {
+      if (!s.loop) return;
+      s.x = ((s.x % s.loop) - s.loop) % s.loop; // always between -loop and 0
+      s.belt.style.transform = `translate3d(${s.x.toFixed(2)}px, 0, 0)`;
+      if (s.edge) s.edge.style.transform = `translate3d(${(s.x % 32).toFixed(2)}px, 0, 0)`; // 32px between holes
+    };
+    rows.forEach(put);
+
+    let running = false;
+    let last = 0;
+    let lastScroll = scrollY;
+    function frame(now) {
+      if (!running) return;
+      const dt = Math.min(50, now - last) / 1000;
+      last = now;
+      const scrolled = scrollY - lastScroll;
+      lastScroll = scrollY;
+      rows.forEach((s) => {
+        if (s.held) return;
+        s.kick += Math.max(-60, Math.min(60, scrolled)) * s.dir * 4;
+        s.kick *= Math.exp(-dt * 3.2);
+        s.x += ((s.over ? 0 : 34 * s.dir) + s.kick) * dt;
+        put(s);
+      });
+      requestAnimationFrame(frame);
+    }
+    new IntersectionObserver((entries) => {
+      const on = entries[entries.length - 1].isIntersecting;
+      if (on === running) return;
+      running = on;
+      if (on) { last = performance.now(); lastScroll = scrollY; requestAnimationFrame(frame); }
+    }, { rootMargin: '100px 0px' }).observe(reel);
+
+    rows.forEach((s) => {
+      let from = null;
+      let moved = false;
+      s.row.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') s.over = true; });
+      s.row.addEventListener('pointerleave', () => { s.over = false; });
+      // Tabbing to a photo stops its row and brings the photo into view.
+      s.row.addEventListener('focusin', (event) => {
+        if (!event.target.matches(':focus-visible')) return;
+        s.over = true;
+        s.row.scrollLeft = 0;
+        s.x = -(event.target.offsetLeft - s.belt.children[0].offsetLeft) + innerWidth * 0.3;
+        put(s);
+      });
+      s.row.addEventListener('focusout', () => { s.over = false; });
+      s.row.addEventListener('pointerdown', (event) => {
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        moved = false;
+        from = { x: event.clientX, at: s.x, id: event.pointerId, lastX: event.clientX, t: event.timeStamp, v: 0 };
+      });
+      s.row.addEventListener('pointermove', (event) => {
+        if (!from || event.pointerId !== from.id) return;
+        const dx = event.clientX - from.x;
+        if (!moved && Math.abs(dx) > 7) {
+          moved = true;
+          s.held = true;
+          s.row.setPointerCapture(event.pointerId);
+          s.row.classList.add('is-held');
+        }
+        if (!moved) return;
+        const gap = Math.max(1, event.timeStamp - from.t);
+        from.v = 0.6 * from.v + 0.4 * ((event.clientX - from.lastX) / gap) * 1000;
+        from.lastX = event.clientX;
+        from.t = event.timeStamp;
+        s.x = from.at + dx;
+        put(s);
+      });
+      const drop = () => {
+        if (!from) return;
+        if (moved) s.kick = Math.max(-2600, Math.min(2600, from.v));
+        from = null;
+        s.held = false;
+        s.row.classList.remove('is-held');
+        setTimeout(() => { moved = false; }, 0);
+      };
+      s.row.addEventListener('pointerup', drop);
+      s.row.addEventListener('pointercancel', drop);
+      // Letting go after a drag isn't a tap.
+      s.row.addEventListener('click', (event) => { if (moved) { event.stopPropagation(); event.preventDefault(); } }, true);
+    });
+  })();
 
   /* ---------- The viewer ---------- */
   const box = document.getElementById('lightbox');
@@ -2344,14 +2336,13 @@ document.querySelectorAll('.reel').forEach(startReel);
   const img = document.getElementById('lightbox-img');
   const glow = document.getElementById('lightbox-glow');
   const count = document.getElementById('lightbox-count');
-  const caption = document.getElementById('lightbox-caption');
   const strip = document.getElementById('lightbox-strip');
   const progress = document.getElementById('lightbox-progress');
   const playButton = document.getElementById('lightbox-play');
   const toastEl = document.getElementById('lightbox-toast');
   const SLIDE = 3600;
   box.style.setProperty('--slide', `${SLIDE}ms`);
-  let pool = tiles; // the photos the arrows move through: the current chapter
+  const pool = tiles; // the photos the arrows move through
   let at = 0;
   let opener = null;
   let playing = false;
@@ -2404,8 +2395,7 @@ document.querySelectorAll('.reel').forEach(startReel);
     const color = tile.style.getPropertyValue('--tile');
     box.style.setProperty('--glow', color);
     count.textContent = `${at + 1} / ${pool.length}`;
-    caption.textContent = tile.dataset.caption || tile.dataset.chapterName;
-    img.alt = tile.dataset.caption || `${tile.dataset.chapterName} at ${RUNS[run].title}`;
+    img.alt = tile.dataset.caption || 'A photo from a FORGED run';
     fit();
     [...strip.children].forEach((thumb, k) => thumb.classList.toggle('is-on', k === at));
     strip.children[at]?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
@@ -2424,16 +2414,15 @@ document.querySelectorAll('.reel').forEach(startReel);
     img.animate([{ transform: `translateX(${fromDx || dir * 70}px)`, opacity: fromDx ? 1 : 0.2 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' });
   }
 
-  function open(tile, fromTile) {
-    pool = tiles.filter((t) => !t.closest('.gallery__item').hidden);
-    opener = tile;
+  function open(tile, fromTile, origin = tile) {
+    opener = origin;
     buildStrip();
     box.showModal();
     document.documentElement.classList.add('has-lightbox');
     render(pool.indexOf(tile));
     if (reducedMotion || !fromTile) return;
     // The photo grows out of its tile: same spot, same crop, then the whole picture.
-    const from = tile.getBoundingClientRect();
+    const from = origin.getBoundingClientRect();
     const to = img.getBoundingClientRect();
     const s = Math.max(from.width / to.width, from.height / to.height);
     const insetX = Math.max(0, (to.width * s - from.width) / 2 / s);
@@ -2517,7 +2506,7 @@ document.querySelectorAll('.reel').forEach(startReel);
   }
   playButton.addEventListener('click', () => play(!playing));
 
-  /* Save and share: the photo as a JPEG with a little film date stamp and the club's address. */
+  /* Save and share: the photo as a JPEG with the club's address. */
   const files = new Map();
   function toast(text) {
     toastEl.textContent = text;
@@ -2537,14 +2526,7 @@ document.querySelectorAll('.reel').forEach(startReel);
         const g = c.getContext('2d');
         g.drawImage(full, 0, 0);
         const size = Math.round(c.width * 0.03);
-        // the orange date an old film camera prints in the corner
-        g.font = `600 ${size}px "Martian Mono", monospace`;
-        g.textAlign = 'right';
-        g.shadowColor = 'rgba(255, 110, 30, .9)';
-        g.shadowBlur = size * 0.6;
-        g.fillStyle = '#FF9A3C';
-        g.fillText(RUNS[run].stamp, c.width - size * 1.2, c.height - size * 1.1);
-        // and where to find more
+        // where to find more
         g.textAlign = 'left';
         g.shadowColor = 'rgba(0, 0, 0, .55)';
         g.shadowBlur = size * 0.5;
@@ -2552,7 +2534,7 @@ document.querySelectorAll('.reel').forEach(startReel);
         g.font = `800 ${size}px Anybody, "Arial Black", sans-serif`;
         g.fillText('FORGED  theforged.in', size * 1.2, c.height - size * 1.1);
         c.toBlob((blob) => (blob
-          ? resolve(new File([blob], `forged-${RUNS[run].file}-${tile.dataset.slug}.jpg`, { type: 'image/jpeg' }))
+          ? resolve(new File([blob], `forged-${tile.dataset.slug}.jpg`, { type: 'image/jpeg' }))
           : reject(new Error('no blob'))), 'image/jpeg', 0.9);
       };
       full.onerror = reject;
@@ -2589,11 +2571,11 @@ document.querySelectorAll('.reel').forEach(startReel);
     try {
       const file = await photoFile(tile);
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: `${RUNS[run].title} with FORGED`, text: `${RUNS[run].title} with FORGED Run Club Goa. theforged.in` });
+        await navigator.share({ files: [file], title: 'Running with FORGED', text: 'Running with FORGED Run Club Goa. theforged.in' });
         return;
       }
       if (navigator.share) {
-        await navigator.share({ title: `${RUNS[run].title} with FORGED`, url });
+        await navigator.share({ title: 'Running with FORGED', url });
         return;
       }
       await navigator.clipboard.writeText(url);
@@ -2613,7 +2595,6 @@ document.querySelectorAll('.reel').forEach(startReel);
   const wanted = (location.hash.match(/^#photo-([a-z0-9-]+)$/) || [])[1];
   const target = wanted && tiles.find((tile) => tile.dataset.slug === wanted);
   if (target) {
-    selectRun(target.closest('.gallery__item').dataset.run);
     (function waitForIntro() {
       if (document.getElementById('ice')) setTimeout(waitForIntro, 250);
       else open(target, false);
@@ -2638,7 +2619,7 @@ function startXmasEggs() {
     { id: 'wordmark', className: 'gift--hero', color: 'red', host: () => document.getElementById('ingot') },
     { id: 'halloween', className: 'gift--route', color: 'gold', host: () => document.querySelector('.route__stop[data-date="2026-10-31"]') },
     { id: 'founder', className: 'gift--founder', color: 'green', host: () => document.querySelector('.plate__frame') },
-    { id: 'gallery', className: 'gift--gallery', color: 'blue', host: () => document.querySelector('.gallery__date'), inline: true },
+    { id: 'gallery', className: 'gift--gallery', color: 'blue', host: () => document.querySelector('.gallery__wall'), inline: true },
     { id: 'finish', className: 'gift--finish', color: 'red', host: () => document.querySelector('.finish__actions'), inline: true },
   ];
   const total = SPOTS.length;
@@ -3157,7 +3138,10 @@ function startXmasExtras() {
     card.innerHTML = `<img class="welcome__logo" src="assets/xmas-logo-178.webp" alt="" width="178" height="224">
       <div class="welcome__body">
         <p class="welcome__title">Merry Christmas from FORGED <span aria-hidden="true">🎄</span></p>
-        ${Date.now() < Date.parse('2026-12-27T10:00:00+05:30')
+        ${Date.now() >= Date.parse('2026-12-27T10:00:00+05:30') && Date.now() < Date.parse('2026-12-31T00:00:00+05:30')
+          ? `<p class="welcome__text">Next up, Rave &amp; Run: a 3K with DJ Amin in Bicholim, Sun 3 Jan, 6 AM.</p>
+        <a class="welcome__btn" href="https://konfhub.com/rotathon-2027" target="_blank" rel="noopener">Register now</a>`
+          : Date.now() < Date.parse('2026-12-27T10:00:00+05:30')
           ? `<p class="welcome__text">Sleigh the Run: a 3K run &amp; rave for charity in Panjim, Sun 27 Dec, 6:30 AM.</p>
         <a class="welcome__btn" href="https://run.cjaxlabs.com/" target="_blank" rel="noopener">Register now</a>`
           : `<p class="welcome__text">Thanks for running with us this year. New dates land in the WhatsApp group first.</p>
@@ -3686,9 +3670,7 @@ function startXmasExtras() {
       card.classList.add('is-over');
       const status = card.querySelector('[data-status]');
       if (status && !status.textContent) status.textContent = 'This one is done. New dates land in the WhatsApp group first.';
-      const hero = document.getElementById('next-run');
-      if (hero && hero.querySelector('a[href*="cjaxlabs"]')) hero.textContent = 'Sleigh the Run is done. New dates land in the WhatsApp group first.';
-      return;
+      return; // Rave & Run takes over the top spot (startRaveRun below)
     }
     const left = start - now;
     if (left <= 0) { el.hidden = true; setTimeout(tick, 60000); return; }
@@ -3733,4 +3715,56 @@ function startXmasExtras() {
     card.classList.toggle('is-away', away);
     if (route && route.pauseAnimations) away ? route.pauseAnimations() : route.unpauseAnimations();
   }).observe(card);
+})();
+
+/* ---------- Rave & Run: takes the top spot after Sleigh the Run, and closes itself ---------- */
+(function startRaveRun() {
+  const card = document.getElementById('rave-run');
+  if (!card) return;
+  const REGISTER = 'https://konfhub.com/rotathon-2027';
+  const leads = Date.parse('2026-12-27T10:00:00+05:30'); // Sleigh the Run is over
+  const closes = Date.parse('2026-12-31T00:00:00+05:30'); // registration ends on 30 Dec
+  const over = Date.parse('2027-01-03T10:00:00+05:30');
+  const hero = document.getElementById('next-run');
+  let stage = '';
+  function check() {
+    const now = Date.now();
+    const at = now >= over ? 'over' : now >= closes ? 'closed' : now >= leads ? 'leads' : 'later';
+    if (at !== stage) {
+      stage = at;
+      if (at !== 'later') card.parentElement.prepend(card);
+      if (at === 'leads' || at === 'closed') {
+        card.querySelector('[data-raverun-kicker]').textContent = 'Next run \u00b7 Bicholim';
+        hero.textContent = 'Rave & Run: Sun 3 Jan, 6 AM, Bicholim. A 3K with DJ Amin. ';
+      }
+      if (at === 'leads') {
+        const link = document.createElement('a');
+        link.className = 'link';
+        link.href = REGISTER;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent = 'Register now';
+        hero.append(link, '.');
+      }
+      if (at === 'closed') {
+        card.classList.add('is-closed');
+        card.querySelector('[data-raverun-close]').textContent = 'Registration has closed. See you at the start line.';
+      }
+      if (at === 'over') {
+        card.classList.add('is-closed', 'is-over');
+        card.querySelector('[data-raverun-kicker]').textContent = '3 January \u00b7 Bicholim';
+        card.querySelector('[data-status]').textContent = 'This one is done. New dates land in the WhatsApp group first.';
+        hero.textContent = 'New dates land in the WhatsApp group first.';
+      }
+    }
+    if (at !== 'over') setTimeout(check, 60000);
+  }
+  check();
+
+  // The equaliser and the neon only move while the card is on screen.
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => {
+      card.classList.toggle('is-away', !entries[entries.length - 1].isIntersecting);
+    }).observe(card);
+  }
 })();

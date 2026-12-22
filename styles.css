@@ -1786,130 +1786,22 @@ a { color: inherit; }
 
 
 /* ======================================================================
-   Chase the Sun gallery (demo: only with ?gallery)
-   A dusk panel: the "14" from the Chase the Sun card stays beside the photos,
-   and its sun sinks into the sea as you scroll through the evening.
+   The shots: every run's photos on one wall, straight on the page
    ====================================================================== */
 .gallery {
-  --dusk: #1F0B22;
   --gold: #FFC53A;
   --paper: #FFF4EC;
   display: none;
-  position: relative;
   margin-top: clamp(48px, 7vw, 96px);
-  padding: clamp(18px, 3.4vw, 44px);
-  background:
-    radial-gradient(80% 45% at 12% 104%, rgb(242 87 27 / .34), transparent 70%),
-    radial-gradient(60% 40% at 100% 0, rgb(155 27 58 / .35), transparent 70%),
-    linear-gradient(180deg, #2C0F2E, var(--dusk) 60%);
-  color: var(--paper);
-  box-shadow: 10px 10px 0 var(--ink);
 }
-.show-gallery .gallery {
-  display: grid;
-  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
-  gap: clamp(24px, 3vw, 44px);
-  align-items: start;
-}
-.gallery__side { position: sticky; top: 24px; }
-/* Pick a run by its date */
-.gallery__runs {
-  grid-column: 1 / -1;
-  display: flex; gap: 8px;
-  overflow-x: auto;
-  margin: -4px -4px 4px; padding: 4px;
-  scrollbar-width: none;
-}
-.gallery__runs::-webkit-scrollbar { display: none; }
-.gallery__run {
-  flex: 1 0 auto;
-  display: grid; grid-template-columns: auto auto; justify-content: start;
-  column-gap: 10px; row-gap: 3px; align-items: center;
-  min-width: 150px;
-  padding: 10px 14px;
-  border: 0; border-bottom: 3px solid transparent;
-  background: rgb(255 244 236 / .06);
-  color: var(--paper);
-  text-align: left;
-  cursor: pointer;
-  transition: background-color .2s, color .2s;
-}
-.gallery__run b { grid-row: span 2; font: 900 2.25rem/.85 var(--display); font-variation-settings: "wdth" 115; }
-.gallery__run span { font: 700 .9375rem/1.1 var(--display); }
-.gallery__run small { font: 400 .6875rem/1.2 var(--mono); color: rgb(255 244 236 / .6); }
-.gallery__run:hover { background: rgb(255 244 236 / .12); }
-.gallery__run[aria-selected="true"] { background: var(--gold); color: var(--ink); border-bottom-color: var(--orange-from); }
-.gallery__run[aria-selected="true"] small { color: rgb(20 10 8 / .65); }
-.gallery__run:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-.gallery__filters[hidden], .gallery__hint[hidden], .gallery__grid[hidden] { display: none; }
-/* A run without photos yet: an empty frame with somewhere to go instead */
-.gallery__empty {
-  display: grid; place-items: center; align-content: center; gap: 12px;
-  min-height: min(70vh, 520px);
-  padding: 32px 24px;
-  border: 2px dashed rgb(255 244 236 / .25);
-  text-align: center;
-}
-.gallery__empty[hidden] { display: none; }
-.gallery__empty-title { margin: 0; font: 900 clamp(1.5rem, 1rem + 1.6vw, 2.25rem)/1 var(--display); text-transform: uppercase; }
-.gallery__empty-text { max-width: 38ch; margin: 0; color: rgb(255 244 236 / .78); }
-.gallery__empty .gallery__more { margin-top: 8px; text-decoration: none; }
-.gallery__empty .gallery__more:hover { color: var(--ink); }
-.gallery__date { display: flex; align-items: flex-end; gap: 10px; margin: 0; }
-/* The sunset numeral: sky and sea painted inside the digits; JS sets --sun from 0 to 1 */
-.gallery__sun {
-  --sun: 0;
-  display: block;
-  font: 900 clamp(7rem, 11vw, 11rem)/.8 var(--display);
-  font-variation-settings: "wdth" 120;
-  letter-spacing: -.02em;
-  background:
-    repeating-linear-gradient(180deg, transparent 0 .016em, rgb(255 226 170 / .2) .016em .02em) 0 .47em / 100% .21em no-repeat,
-    radial-gradient(ellipse .14em .22em at 72% 0, rgb(255 220 140 / calc(.85 - var(--sun) * .6)), transparent) 0 .47em / 100% .21em no-repeat,
-    radial-gradient(circle at 72% calc(.1em + var(--sun) * .52em), #FFFBF0 0 .07em, #FFE7A3 .095em, rgb(255 170 60 / .55) .2em, transparent .42em) 0 0 / 100% .47em no-repeat,
-    linear-gradient(180deg,
-      color-mix(in srgb, #FFB347, #4A1A4A calc(var(--sun) * 100%)) 0,
-      color-mix(in srgb, #FF8A3D, #9B1B3A calc(var(--sun) * 100%)) .28em,
-      color-mix(in srgb, #FFE08A, #FF5A1F calc(var(--sun) * 100%)) .47em,
-      #A8344A .47em, #6E1838 .54em, #24071A .68em) 0 0 / 100% .68em no-repeat;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-stroke: 2px rgb(255 197 58 / .3);
-}
-.gallery__month { margin-bottom: .35em; font: 800 1.25rem/1 var(--display); font-variation-settings: "wdth" 110; color: var(--gold); }
-.gallery__title {
-  margin: 14px 0 10px;
-  font: 900 clamp(1.9rem, 1.2rem + 2vw, 3rem)/.95 var(--display);
-  font-variation-settings: "wdth" 125;
-  text-transform: uppercase;
-}
-.gallery__intro { max-width: 32ch; margin: 0; color: rgb(255 244 236 / .82); }
-.gallery__hint { max-width: 32ch; margin: 18px 0 0; font-size: .875rem; color: rgb(255 244 236 / .66); }
-/* Chapters: what each part of the evening looked like */
-.gallery__filters { display: grid; gap: 6px; margin: 22px 0 0; }
-.gallery__filter {
-  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
-  padding: 11px 12px;
-  border: 0; border-left: 3px solid transparent;
-  background: rgb(255 244 236 / .06);
-  color: var(--paper);
-  font: 700 .9375rem/1.2 var(--display);
-  text-align: left;
-  cursor: pointer;
-  transition: background-color .2s, color .2s, border-color .2s;
-}
-.gallery__filter span { font: 400 .75rem/1 var(--mono); color: rgb(255 244 236 / .55); }
-.gallery__filter:hover { background: rgb(255 244 236 / .12); }
-.gallery__filter[aria-pressed="true"] { background: var(--gold); color: var(--ink); border-left-color: var(--orange-from); }
-.gallery__filter[aria-pressed="true"] span { color: rgb(20 10 8 / .65); }
-.gallery__filter:focus-visible, .gallery__more:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.show-gallery .gallery { display: block; }
+.gallery__more:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 /* The photo wall: tall shots are one column wide, wide shots two, and three
    feature shots fill a big block. Row height follows the column width. */
 .gallery__wall { position: relative; min-width: 0; container-type: inline-size; }
 .gallery__grid {
-  --cols: 4;
+  --cols: 5;
   --gap: 10px;
   --row: calc((100cqi - (var(--cols) - 1) * var(--gap)) / var(--cols) * .6667);
   --rows-shown: 8;
@@ -1942,79 +1834,35 @@ a { color: inherit; }
 }
 .gallery__open img.is-loaded { opacity: 1; }
 @media (hover: hover) { .gallery__open:hover img { transform: scale(1.045); } }
-.gallery__open:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-/* Demo only: each photo shows its number, so it's easy to say which to drop */
-.gallery__tag {
-  position: absolute; left: 6px; top: 6px;
-  padding: 2px 6px;
-  background: rgb(20 10 8 / .7); color: var(--paper);
-  font: 600 .625rem/1.4 var(--mono); letter-spacing: .06em;
-}
+.gallery__open:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 /* Collapsed: a clean band of rows that fades out above "Show all" */
 .gallery__wall.is-collapsed .gallery__grid {
   --shown: calc(var(--rows-shown) + var(--rows-more, 0));
   max-height: calc(var(--row) * var(--shown) + var(--gap) * (var(--shown) - 1));
   overflow: hidden;
 }
-.gallery__wall.is-collapsed::after {
-  content: "";
-  position: absolute; left: 0; right: 0; bottom: 64px;
-  height: 140px;
-  background: linear-gradient(rgb(31 11 34 / 0), var(--dusk));
-  pointer-events: none;
+.gallery__wall.is-collapsed .gallery__grid {
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 140px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 140px), transparent);
 }
 .gallery__more {
   display: block;
   margin: 18px auto 0;
   padding: 13px 22px;
-  border: 2px solid var(--gold);
+  border: 2px solid var(--ink);
   background: transparent;
-  color: var(--gold);
+  color: var(--ink);
   font: 800 .9375rem/1 var(--display);
   cursor: pointer;
   transition: background-color .2s, color .2s;
 }
-.gallery__more:hover { background: var(--gold); color: var(--ink); }
+.gallery__more:hover { background: var(--ink); color: var(--gold); }
 .gallery__more[hidden] { display: none; }
 
-/* Tablet and phone: the side becomes a header above the wall */
-@media (max-width: 999.98px) {
-  .show-gallery .gallery { grid-template-columns: minmax(0, 1fr); }
-  .gallery__side {
-    position: static;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas: "date title" "intro intro" "filters filters" "hint hint";
-    column-gap: 18px;
-    align-items: end;
-  }
-  .gallery__date { grid-area: date; }
-  .gallery__title { grid-area: title; margin: 0 0 6px; }
-  .gallery__intro { grid-area: intro; margin-top: 14px; max-width: 46ch; }
-  .gallery__hint { grid-area: hint; margin-top: 12px; max-width: 46ch; }
-  .gallery__filters {
-    grid-area: filters;
-    grid-auto-flow: column; grid-auto-columns: max-content;
-    overflow-x: auto;
-    margin: 16px -4px 0; padding: 4px;
-    scrollbar-width: none;
-  }
-  .gallery__filters::-webkit-scrollbar { display: none; }
-  /* The date row and the chapters scroll sideways: fade the edge so it shows */
-  .gallery__runs, .gallery__filters {
-    padding-right: 40px;
-    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
-    mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
-  }
-  .gallery__sun { font-size: clamp(5.5rem, 22vw, 8rem); }
-}
+@media (max-width: 999.98px) { .gallery__grid { --cols: 4; } }
 @media (max-width: 599.98px) {
-  .gallery { box-shadow: 6px 6px 0 var(--ink); }
   .gallery__grid { --cols: 3; --gap: 4px; --rows-shown: 12; }
   .gallery__item.is-hero { grid-row: span 2; }
-  /* the title goes under the 14 so it never runs off the edge */
-  .gallery__side { grid-template-columns: minmax(0, 1fr); grid-template-areas: "date" "title" "intro" "filters" "hint"; }
-  .gallery__title { margin: 12px 0 0; }
 }
 
 /* ---------- Lightbox: one photo at a time ---------- */
@@ -2874,3 +2722,133 @@ html.has-lightbox { overflow: hidden; }
 #sleigh-run.is-away *, #sleigh-run.is-away *::after { animation-play-state: paused !important; }
 /* Once the run is over: no Register button, countdown or route */
 #sleigh-run.is-over .strun__go, #sleigh-run.is-over .strun__route, #sleigh-run.is-over .strun__clock { display: none; }
+
+/* ---------- Rave & Run, 3 Jan: a blacked-out room with the poster's red neon ---------- */
+.raverun {
+  --neon: #FF8A84; --glow: #FF2A2A;
+  position: relative; padding: clamp(20px, 4vw, 48px);
+  background: radial-gradient(90% 60% at 20% 0, #4A0708, transparent 70%), #0B0405;
+  color: #FFF1EF;
+}
+#rave-run > .raverun__body { max-width: 600px; min-width: 0; grid-row: 1 / span 2; }
+.raverun .date__kicker { color: var(--neon); }
+.raverun .raverun__title {
+  margin-bottom: 10px;
+  font-size: clamp(3rem, 1.5rem + 5vw, 5.75rem); line-height: .88; text-transform: uppercase;
+  color: var(--neon);
+  text-shadow: 0 0 .06em var(--glow), 0 0 .22em rgb(255 42 42 / .75), 0 0 .6em rgb(255 42 42 / .45);
+  animation: raverun-hum 5s linear infinite;
+}
+.raverun__title span { display: block; white-space: nowrap; }
+@keyframes raverun-hum { 0%, 91%, 94%, 97%, 100% { opacity: 1; } 92.5% { opacity: .72; } 95.5% { opacity: .86; } }
+.raverun__sub { font: 600 1.0625rem/1.4 var(--body); }
+/* The poster's strip: red bar on top, the facts below */
+.raverun__facts { display: grid; grid-template-columns: 1.4fr 1fr .8fr 1.1fr; margin: 24px 0 0; }
+.raverun__facts dt { padding: 6px 12px; background: #C4161A; font: 600 .6875rem/1.3 var(--mono); }
+.raverun__facts dd { margin: 0; padding: 12px 12px 14px; font: 900 1.125rem/1.1 var(--display); text-transform: uppercase; white-space: nowrap; }
+.raverun__facts > div + div dd { border-left: 1px solid rgb(255 255 255 / .45); }
+.raverun__eq { display: flex; align-items: flex-end; gap: 3px; height: 44px; margin: 6px 0 16px; }
+.raverun__eq i { flex: 1; height: 100%; background: linear-gradient(#FF8A84, #C4161A); transform-origin: bottom; transform: scaleY(.3); animation: raverun-eq .55s ease-in-out infinite alternate; }
+.raverun__eq i:nth-child(2n+1) { animation-duration: 0.62s; animation-delay: -0.2s; }
+.raverun__eq i:nth-child(3n+1) { animation-duration: 0.84s; animation-delay: -0.5s; }
+.raverun__eq i:nth-child(5n+2) { animation-duration: 0.48s; animation-delay: -0.1s; }
+.raverun__eq i:nth-child(7n+3) { animation-duration: 1.05s; animation-delay: -0.7s; }
+.raverun__eq i:nth-child(4n+3) { animation-duration: 0.71s; animation-delay: -0.35s; }
+@keyframes raverun-eq { from { transform: scaleY(.12); } to { transform: scaleY(1); } }
+.raverun__in { margin: 20px 0 8px; font: 800 1rem/1.2 var(--display); }
+.raverun__kit { display: grid; grid-template-columns: repeat(2, max-content); gap: 8px 28px; margin: 0; padding: 0; list-style: none; font-size: 1rem; }
+.raverun__kit i { display: inline-block; width: 1.7em; font-style: normal; }
+.raverun__cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 26px; }
+.raverun__go { padding: 16px 28px; background: var(--neon); color: #1A0304; font-size: 1.1875rem; box-shadow: 0 0 26px rgb(255 42 42 / .55); white-space: nowrap; }
+.raverun__go:hover { background: #FFF1EF; color: #1A0304; }
+.raverun__go small { margin-left: 8px; padding: 2px 8px; background: #1A0304; color: #FFF1EF; font: 600 .8125rem/1.4 var(--mono); vertical-align: middle; }
+.raverun__close { margin-top: 14px; font-size: .9375rem; }
+.raverun__with { margin-top: 16px; font-size: .875rem; opacity: .8; }
+.raverun__poster img { box-shadow: 0 0 44px rgb(255 42 42 / .4); }
+.raverun.is-away *, .raverun.is-away { animation-play-state: paused !important; }
+.raverun.is-closed .raverun__go { display: none; }
+.raverun.is-over .raverun__close, .raverun.is-over .raverun__eq { display: none; }
+@media (max-width: 860px) { .raverun { margin-inline: -8px; } }
+@media (max-width: 560px) {
+  .raverun__facts { grid-template-columns: 1.3fr 1fr; }
+  .raverun__facts > div:nth-child(3) dd { border-left: 0; }
+  .raverun__kit { grid-template-columns: 1fr; }
+  .raverun__go { width: 100%; text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) { .raverun__title, .raverun__eq i { animation: none; } .raverun__eq i:nth-child(odd) { transform: scaleY(.7); } }
+/* Seven stops on the map: finished runs show just their date (the name is in the hover card), so nothing sits on the road */
+.route__stop.is-done .route__label b { font-size: clamp(.875rem, .72rem + .55vw, 1.25rem); }
+.route__stop.is-done .route__label span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 860px) { .route__label b { font-size: clamp(.875rem, 4vw, 1.125rem); } .route.is-compact { margin-bottom: 16px; } }
+.raverun__in { margin-top: 24px; }
+/* Sleigh the Run in a box of its own, matching Rave & Run's: the poster's red */
+#sleigh-run {
+  padding: clamp(20px, 4vw, 48px);
+  background: radial-gradient(90% 60% at 20% 0, #C4202A, transparent 70%), #A01219;
+}
+#sleigh-run > .strun { min-width: 0; }
+#sleigh-run .strun-snow { inset: 0; max-width: none; }
+@media (max-width: 860px) { #sleigh-run { margin-inline: -8px; } }
+
+/* ---------- The shots: three tilted strips of photos, edge to edge ---------- */
+.shots__head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px 32px; }
+.shots__title { font: 900 clamp(2.25rem, 1rem + 5vw, 5rem)/.92 var(--display); text-transform: uppercase; }
+.shots__text { max-width: 32ch; margin-bottom: .4em; }
+.shots__reel {
+  --h: clamp(130px, 17vw, 250px);
+  --gap: clamp(6px, .9vw, 12px);
+  position: relative;
+  display: grid; gap: var(--gap);
+  margin: clamp(56px, 7vw, 100px) calc(50% - 50vw - 16px);
+  rotate: -2.5deg;
+}
+/* The film itself: dark between the photos, lifted off the page */
+.shots__reel::before {
+  content: ""; position: absolute; z-index: -1;
+  inset: 27px 0;
+  background: var(--ink);
+  box-shadow: 0 34px 50px -6px rgb(60 14 0 / .5), 0 -14px 40px -10px rgb(60 14 0 / .35);
+}
+/* The ends of the film curl away into shade */
+.shots__reel::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgb(20 6 4 / .72), transparent 13%, transparent 87%, rgb(20 6 4 / .72));
+  -webkit-mask: linear-gradient(#000 0 0) 0 28px / 100% calc(100% - 56px) no-repeat;
+  mask: linear-gradient(#000 0 0) 0 28px / 100% calc(100% - 56px) no-repeat;
+}
+/* Punched holes you can see the page through */
+.shots__edge {
+  height: 28px; width: calc(100% + 32px);
+  margin-block: 0 calc(var(--gap) * -1 + 4px);
+  background: var(--ink);
+  --holes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='28'%3E%3Cpath fill-rule='evenodd' d='M0 0h32v28H0zM11 7h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3v-8a3 3 0 0 1 3-3z'/%3E%3C/svg%3E");
+  -webkit-mask: var(--holes) 0 0 / 32px 28px repeat-x;
+  mask: var(--holes) 0 0 / 32px 28px repeat-x;
+}
+.shots__edge:last-child { margin-block: calc(var(--gap) * -1 + 4px) 0; }
+/* A red ribbon crosses behind the film */
+.shots__ribbon {
+  position: absolute; z-index: -2;
+  inset: 4px -40px; rotate: 4.6deg;
+  background: linear-gradient(90deg, #7A0D16, #D3202B 30%, #A01219 70%, #7A0D16);
+}
+@media (max-width: 599.98px) { .shots__ribbon { rotate: 8deg; } }
+.shots__row { overflow: hidden; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.shots__row.is-held { cursor: grabbing; }
+.shots__row--big { --h: clamp(210px, 29vw, 430px); }
+.shots__belt { display: flex; gap: var(--gap); width: max-content; will-change: transform; }
+.shots__photo {
+  flex: none; position: relative; height: var(--h);
+  padding: 0; border: 0; overflow: hidden;
+  background: var(--tile, #8A5A3A); cursor: inherit;
+}
+.shots__photo img { display: block; width: 100%; height: 100%; object-fit: cover; transition: scale .5s cubic-bezier(.2, .7, .2, 1); }
+@media (hover: hover) { .shots__photo:hover img { scale: 1.05; } }
+.shots__photo:focus-visible { outline: 4px solid var(--ink); outline-offset: -4px; }
+.gallery__grid[hidden] { display: none; }
+.gallery__grid + .gallery__more { background: var(--ink); color: #FFC53A; padding: 17px 28px; font-size: 1.0625rem; }
+.gallery__grid + .gallery__more:hover { background: var(--orange-from); color: var(--ink); }
+@media (prefers-reduced-motion: reduce) {
+  .shots__row { overflow-x: auto; touch-action: auto; cursor: auto; }
+  .shots__photo img { transition: none; }
+}

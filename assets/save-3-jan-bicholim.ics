@@ -1,0 +1,16 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//FORGED Run Club Goa//theforged.in//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:forged-2027-01-03-bicholim@theforged.in
+DTSTAMP:20261222T000000Z
+DTSTART:20270103T003000Z
+DTEND:20270103T043000Z
+SUMMARY:Rave & Run · FORGED × Rotathon 2027 · Bicholim
+LOCATION:Chhatrapati Shivaji Maharaj Maidan\, Bicholim\, Goa
+DESCRIPTION:Rave & Run: a 3K run & rave with DJ Amin\, from 6:00 AM. Register by 30 Dec: https://konfhub.com/rotathon-2027
+URL:https://konfhub.com/rotathon-2027
+END:VEVENT
+END:VCALENDAR
