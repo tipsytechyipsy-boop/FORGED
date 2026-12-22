@@ -1652,7 +1652,7 @@ function startReveals() {
       }
     });
   }, { rootMargin: '0px 0px -6% 0px' });
-  document.querySelectorAll('.perks, .perks li, .log__row').forEach((el) => lineWatcher.observe(el));
+  document.querySelectorAll('.perks, .perks li').forEach((el) => lineWatcher.observe(el));
 }
 if (!reducedMotion) startReveals();
 
@@ -1663,8 +1663,8 @@ function startMotion() {
   // Text, images and buttons rise in as they arrive, a beat apart.
   const risers = document.querySelectorAll([
     'main .lede', 'main .date > div > p:not(.date__day)', '.poster', '.plate',
-    '.founder > div > p:not(.label):not(.lede)', '.pull', '.log__row > div:first-child > p',
-    '.reel', '.finish__actions', '.follow__list li',
+    '.founder > div > p:not(.label):not(.lede)', '.pull',
+    '.finish__actions', '.follow__list li',
   ].join(','));
   risers.forEach((el) => el.classList.add('rise'));
   const riseWatcher = new IntersectionObserver((entries) => {
@@ -2230,79 +2230,78 @@ if (admin) startAdmin();
   near.observe(anchor);
 })();
 
-/* ---------- Reels: play each video while it's on screen ---------- */
-function loadInstagramEmbeds() {
-  if (window.instgrm) {
-    window.instgrm.Embeds.process();
-  } else if (!document.getElementById('instagram-embed')) {
-    const script = document.createElement('script');
-    script.id = 'instagram-embed';
-    script.src = 'https://www.instagram.com/embed.js';
-    script.async = true;
-    document.body.append(script);
-  }
-}
-
-function startReel(reel) {
-  const frame = reel.querySelector('.reel__frame');
-  const video = reel.querySelector('video');
-  const sound = reel.querySelector('.reel__sound');
-
-  // No video file yet, so fall back to Instagram's embed (which can't autoplay).
-  function showEmbed() {
-    frame.classList.add('is-embed');
-    frame.innerHTML = '';
-    const embed = document.createElement('blockquote');
-    embed.className = 'instagram-media';
-    embed.dataset.instgrmPermalink = reel.dataset.permalink;
-    embed.dataset.instgrmVersion = '14';
-    frame.append(embed);
-    loadInstagramEmbeds();
-    // Instagram's frame arrives without a title; give it one for screen readers.
-    new MutationObserver((changes, watcher) => {
-      const iframe = frame.querySelector('iframe');
-      if (iframe) {
-        iframe.title = video.getAttribute('aria-label') || 'Instagram reel';
-        watcher.disconnect();
-      }
-    }).observe(frame, { childList: true, subtree: true });
-  }
-  // Nothing loads until the reel is close to the screen: not the video, and
-  // not Instagram's embed, which is over a megabyte on its own.
-  // A reel marked data-file (not data-src) has no video uploaded yet, so it skips the download.
-  const source = reel.querySelector('source');
-  source.addEventListener('error', showEmbed);
-  const nearby = new IntersectionObserver((entries) => {
-    if (!entries.some((entry) => entry.isIntersecting)) return;
-    nearby.disconnect();
-    if (!source.dataset.src) { showEmbed(); return; }
-    source.src = source.dataset.src;
-    video.load();
-  }, { rootMargin: '600px 0px' });
-  nearby.observe(reel);
-
-  sound.addEventListener('click', () => {
-    video.muted = !video.muted;
-    sound.textContent = video.muted ? 'Sound on' : 'Sound off';
-    sound.setAttribute('aria-pressed', String(!video.muted));
+/* ---------- The run log: every finished run pinned on a 3D map of Goa (runmap.js) ---------- */
+(function startRunLog() {
+  const root = document.getElementById('runmap');
+  const stage = document.getElementById('runmap-stage');
+  const back = document.getElementById('runmap-back');
+  // Runs that are still to come stay off the map until they're over.
+  const items = [...root.querySelectorAll('.runmap__list li')].filter((item) => {
+    const done = !item.dataset.ends || Date.now() >= Date.parse(item.dataset.ends);
+    item.hidden = !done;
+    return done;
   });
-
-  // People who ask for less motion get normal controls instead of autoplay.
-  if (reducedMotion) {
-    video.controls = true;
-    sound.hidden = true;
-    return;
-  }
-  new IntersectionObserver((entries) => {
-    // Fast scrolling can batch several changes; only the latest one counts.
-    if (entries[entries.length - 1].isIntersecting) {
-      video.play().catch(() => { video.controls = true; });
-    } else {
-      video.pause();
+  const buttons = items.map((item) => item.querySelector('button'));
+  const labels = items.map((item, i) => {
+    const label = document.createElement('button');
+    label.type = 'button';
+    label.tabIndex = -1; // the list beside the map has the same runs for the keyboard
+    label.setAttribute('aria-hidden', 'true');
+    label.className = `runmap__label runmap__label--${item.dataset.side}`;
+    const card = document.createElement('span');
+    const poster = document.createElement('img');
+    poster.alt = '';
+    poster.dataset.src = item.dataset.poster;
+    const text = buttons[i].cloneNode(true);
+    card.append(poster, ...text.childNodes);
+    label.append(card);
+    stage.append(label);
+    return label;
+  });
+  let map = null;
+  let active = -1;
+  function select(i) {
+    active = i === active ? -1 : i;
+    buttons.forEach((button, k) => button.setAttribute('aria-pressed', String(k === active)));
+    labels.forEach((label, k) => label.classList.toggle('is-active', k === active));
+    stage.classList.toggle('has-active', active >= 0);
+    back.hidden = active < 0;
+    if (active >= 0) {
+      const poster = labels[active].querySelector('img');
+      if (!poster.src) poster.src = poster.dataset.src;
     }
-  }, { threshold: 0.5 }).observe(video);
-}
-document.querySelectorAll('.reel').forEach(startReel);
+    map?.select(active);
+  }
+  buttons.forEach((button, i) => button.addEventListener('click', () => {
+    select(i);
+    // On a phone the map sits above the list: bring it back into view.
+    if (active >= 0 && stage.getBoundingClientRect().top < 0) stage.scrollIntoView({ block: 'start', behavior: reducedMotion ? 'auto' : 'smooth' });
+  }));
+  labels.forEach((label, i) => label.addEventListener('click', () => { if (i !== active) select(i); }));
+  back.addEventListener('click', () => select(-1));
+
+  const plain = () => root.classList.add('is-plain');
+  if (navigator.connection && navigator.connection.saveData) { plain(); return; }
+  const near = new IntersectionObserver((entries) => {
+    if (!entries.some((entry) => entry.isIntersecting)) return;
+    near.disconnect();
+    import('./runmap.js')
+      .then(({ startRunMap }) => startRunMap({
+        stage,
+        labels,
+        reducedMotion,
+        runs: items.map((item) => ({ lat: Number(item.dataset.lat), lon: Number(item.dataset.lon) })),
+        onSelect: (i) => { if (i >= 0 || active >= 0) select(i < 0 ? active : i); },
+      }))
+      .then((started) => {
+        map = started;
+        if (!map) plain();
+        else if (active >= 0) map.select(active);
+      })
+      .catch(plain);
+  }, { rootMargin: '900px 0px' });
+  near.observe(stage);
+})();
 
 
 /* ---------- KM 2: the pinned photos fan out when they arrive ---------- */
